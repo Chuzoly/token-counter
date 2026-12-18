@@ -1,0 +1,26 @@
+{
+  "name": "token-counter",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/core",
+    "extension",
+    "web"
+  ],
+  "scripts": {
+    "icons": "node scripts/generate-brand.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc -p packages/core && tsc -p extension && tsc -p web",
+    "build:extension": "npm run icons && npm run build -w token-counter-extension",
+    "build:web": "npm run build -w token-counter-web && node scripts/prerender.mjs",
+    "build": "npm run icons && npm run build -w token-counter-extension && node scripts/package-extension.mjs && npm run build -w token-counter-web && node scripts/prerender.mjs",
+    "preview": "npm run preview -w token-counter-web -- --host 127.0.0.1 --port 4173"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "vitest": "^3.2.4"
+  }
+}
