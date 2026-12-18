@@ -1,0 +1,19 @@
+name = "token-counter-stats"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+[[d1_databases]]
+binding = "DB"
+database_name = "token-counter-stats"
+database_id = "f7e28240-eea6-4e31-9379-4407387c380f"
+
+[[routes]]
+pattern = "tokencounter.chuzoly.com/api/*"
+zone_name = "chuzoly.com"
+
+[triggers]
+crons = ["0 1 1 * *"]
+
+[ai]
+binding = "AI"
