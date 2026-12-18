@@ -1,0 +1,19 @@
+{
+  "name": "@token-counter/core",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./pricing": "./src/pricing.ts",
+    "./context": "./src/context.ts",
+    "./ai": "./src/ai.ts",
+    "./money": "./src/money.ts",
+    "./format": "./src/format.ts",
+    "./quota": "./src/quota.ts",
+    "./usage": "./src/usage.ts"
+  },
+  "dependencies": {
+    "gpt-tokenizer": "^3.4.0"
+  }
+}

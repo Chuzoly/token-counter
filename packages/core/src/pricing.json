@@ -1,0 +1,644 @@
+{
+  "verifiedOn": "2026-12-18",
+  "unit": "USD per 1,000,000 tokens",
+  "tier": "standard",
+  "sources": {
+    "openai": "https://developers.openai.com/api/docs/pricing",
+    "anthropic": "https://platform.claude.com/docs/en/about-claude/pricing",
+    "anthropicModels": "https://platform.claude.com/docs/en/about-claude/models/overview",
+    "google": "https://ai.google.dev/gemini-api/docs/pricing"
+  },
+  "models": [
+    {
+      "id": "gpt-6.3-astra",
+      "name": "GPT-6.3 Astra",
+      "provider": "openai",
+      "contextWindow": 1050000,
+      "contextShared": false,
+      "sourceUrl": "https://developers.openai.com/api/docs/pricing",
+      "featured": true,
+      "sort": 1,
+      "notes": "输入不超过 272,000 tokens 按短上下文计价；超过时整次请求改为 $16.00 / $60.00。",
+      "schedules": [
+        {
+          "effectiveFrom": "2020-01-01",
+          "label": null,
+          "tiers": [
+            { "maxInputTokens": 272000, "inputPerMillion": 8, "outputPerMillion": 40, "label": "≤272K" },
+            { "maxInputTokens": null, "inputPerMillion": 16, "outputPerMillion": 60, "label": ">272K" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gpt-6.2-sol",
+      "name": "GPT-6.2 Sol",
+      "provider": "openai",
+      "contextWindow": 1050000,
+      "contextShared": false,
+      "sourceUrl": "https://developers.openai.com/api/docs/pricing",
+      "featured": true,
+      "sort": 2,
+      "unpublishedLongContextAbove": 272000,
+      "notes": "短上下文标价。核实表未单列超过 272K 的长上下文单价。",
+      "schedules": [
+        {
+          "effectiveFrom": "2020-01-01",
+          "label": null,
+          "tiers": [{ "maxInputTokens": null, "inputPerMillion": 2, "outputPerMillion": 10, "label": "标准" }]
+        }
+      ]
+    },
+    {
+      "id": "gpt-6.1-terra",
+      "name": "GPT-6.1 Terra",
+      "provider": "openai",
+      "contextWindow": 1050000,
+      "contextShared": false,
+      "sourceUrl": "https://developers.openai.com/api/docs/pricing",
+      "featured": true,
+      "sort": 3,
+      "unpublishedLongContextAbove": 272000,
+      "notes": "短上下文标价。核实表未单列超过 272K 的长上下文单价。",
+      "schedules": [
+        {
+          "effectiveFrom": "2020-01-01",
+          "label": null,
+          "tiers": [{ "maxInputTokens": null, "inputPerMillion": 1, "outputPerMillion": 5, "label": "标准" }]
+        }
+      ]
+    },
+    {
+      "id": "gpt-6-luna",
+      "name": "GPT-6 Luna",
+      "provider": "openai",
+      "contextWindow": 1050000,
+      "contextShared": false,
+      "sourceUrl": "https://developers.openai.com/api/docs/pricing",
+      "featured": true,
+      "sort": 4,
+      "unpublishedLongContextAbove": 272000,
+      "notes": "短上下文标价。核实表未单列超过 272K 的长上下文单价。",
+      "schedules": [
+        {
+          "effectiveFrom": "2020-01-01",
+          "label": null,
+          "tiers": [{ "maxInputTokens": null, "inputPerMillion": 0.1, "outputPerMillion": 0.5, "label": "标准" }]
+        }
+      ]
+    },
+    {
+      "id": "gpt-5.4",
+      "name": "GPT-5.4",
+      "provider": "openai",
+      "contextWindow": null,
+      "contextShared": false,
+      "sourceUrl": "https://developers.openai.com/api/docs/pricing",
+      "featured": true,
+      "sort": 5,
+      "unpublishedLongContextAbove": 272000,
+      "notes": "短上下文标价。核实表未单列超过 272K 的长上下文单价，也未列出上下文窗口。",
+      "schedules": [
+        {
+          "effectiveFrom": "2020-01-01",
+          "label": null,
+          "tiers": [{ "maxInputTokens": null, "inputPerMillion": 2.5, "outputPerMillion": 15, "label": "标准" }]
+        }
+      ]
+    },
+    {
+      "id": "gpt-5.4-mini",
+      "name": "GPT-5.4 mini",
+      "provider": "openai",
+      "contextWindow": 400000,
+      "contextShared": false,
+      "sourceUrl": "https://developers.openai.com/api/docs/pricing",
+      "featured": true,
+      "sort": 6,
+      "unpublishedLongContextAbove": 272000,
+      "notes": "短上下文标价。核实表未单列超过 272K 的长上下文单价。",
+      "schedules": [
+        {
+          "effectiveFrom": "2020-01-01",
+          "label": null,
+          "tiers": [{ "maxInputTokens": null, "inputPerMillion": 0.75, "outputPerMillion": 4.5, "label": "标准" }]
+        }
+      ]
+    },
+    {
+      "id": "gpt-4.1",
+      "name": "GPT-4.1",
+      "provider": "openai",
+      "contextWindow": 1000000,
+      "contextShared": false,
+      "sourceUrl": "https://developers.openai.com/api/docs/pricing",
+      "featured": true,
+      "sort": 7,
+      "schedules": [
+        {
+          "effectiveFrom": "2020-01-01",
+          "label": null,
+          "tiers": [{ "maxInputTokens": null, "inputPerMillion": 2, "outputPerMillion": 8, "label": "标准" }]
+        }
+      ]
+    },
+    {
+      "id": "gpt-4o",
+      "name": "GPT-4o",
+      "provider": "openai",
+      "contextWindow": 128000,
+      "contextShared": false,
+      "sourceUrl": "https://developers.openai.com/api/docs/pricing",
+      "featured": true,
+      "sort": 8,
+      "schedules": [
+        {
+          "effectiveFrom": "2020-01-01",
+          "label": null,
+          "tiers": [{ "maxInputTokens": null, "inputPerMillion": 2.5, "outputPerMillion": 10, "label": "标准" }]
+        }
+      ]
+    },
+    {
+      "id": "gpt-4o-mini",
+      "name": "GPT-4o mini",
+      "provider": "openai",
+      "contextWindow": 128000,
+      "contextShared": false,
+      "sourceUrl": "https://developers.openai.com/api/docs/pricing",
+      "featured": true,
+      "sort": 9,
+      "schedules": [
+        {
+          "effectiveFrom": "2020-01-01",
+          "label": null,
+          "tiers": [{ "maxInputTokens": null, "inputPerMillion": 0.15, "outputPerMillion": 0.6, "label": "标准" }]
+        }
+      ]
+    },
+    {
+      "id": "gpt-6.2-astra",
+      "name": "GPT-6.2 Astra",
+      "provider": "openai",
+      "contextWindow": null,
+      "contextShared": false,
+      "sourceUrl": "https://developers.openai.com/api/docs/pricing",
+      "featured": false,
+      "sort": 10,
+      "unpublishedLongContextAbove": 272000,
+      "notes": "短上下文标价。核实表未单列超过 272K 的长上下文单价，也未列出上下文窗口。",
+      "schedules": [
+        {
+          "effectiveFrom": "2020-01-01",
+          "label": null,
+          "tiers": [{ "maxInputTokens": null, "inputPerMillion": 8, "outputPerMillion": 40, "label": "标准" }]
+        }
+      ]
+    },
+    {
+      "id": "gpt-6-astra",
+      "name": "GPT-6 Astra",
+      "provider": "openai",
+      "contextWindow": null,
+      "contextShared": false,
+      "sourceUrl": "https://developers.openai.com/api/docs/pricing",
+      "featured": false,
+      "sort": 11,
+      "unpublishedLongContextAbove": 272000,
+      "notes": "短上下文标价。核实表未单列超过 272K 的长上下文单价，也未列出上下文窗口。",
+      "schedules": [
+        {
+          "effectiveFrom": "2020-01-01",
+          "label": null,
+          "tiers": [{ "maxInputTokens": null, "inputPerMillion": 10, "outputPerMillion": 50, "label": "标准" }]
+        }
+      ]
+    },
+    {
+      "id": "gpt-6.1-sol",
+      "name": "GPT-6.1 Sol",
+      "provider": "openai",
+      "contextWindow": null,
+      "contextShared": false,
+      "sourceUrl": "https://developers.openai.com/api/docs/pricing",
+      "featured": false,
+      "sort": 12,
+      "unpublishedLongContextAbove": 272000,
+      "notes": "短上下文标价。核实表未单列超过 272K 的长上下文单价，也未列出上下文窗口。",
+      "schedules": [
+        {
+          "effectiveFrom": "2020-01-01",
+          "label": null,
+          "tiers": [{ "maxInputTokens": null, "inputPerMillion": 2, "outputPerMillion": 10, "label": "标准" }]
+        }
+      ]
+    },
+    {
+      "id": "gpt-6-sol",
+      "name": "GPT-6 Sol",
+      "provider": "openai",
+      "contextWindow": null,
+      "contextShared": false,
+      "sourceUrl": "https://developers.openai.com/api/docs/pricing",
+      "featured": false,
+      "sort": 13,
+      "unpublishedLongContextAbove": 272000,
+      "notes": "短上下文标价。核实表未单列超过 272K 的长上下文单价，也未列出上下文窗口。",
+      "schedules": [
+        {
+          "effectiveFrom": "2020-01-01",
+          "label": null,
+          "tiers": [{ "maxInputTokens": null, "inputPerMillion": 2, "outputPerMillion": 10, "label": "标准" }]
+        }
+      ]
+    },
+    {
+      "id": "gpt-5.6-sol",
+      "name": "GPT-5.6 Sol",
+      "provider": "openai",
+      "contextWindow": null,
+      "contextShared": false,
+      "sourceUrl": "https://developers.openai.com/api/docs/pricing",
+      "featured": false,
+      "sort": 14,
+      "notes": "核实表未列出上下文窗口。",
+      "schedules": [
+        {
+          "effectiveFrom": "2020-01-01",
+          "label": null,
+          "tiers": [{ "maxInputTokens": null, "inputPerMillion": 5, "outputPerMillion": 30, "label": "标准" }]
+        }
+      ]
+    },
+    {
+      "id": "gpt-5.6-terra",
+      "name": "GPT-5.6 Terra",
+      "provider": "openai",
+      "contextWindow": null,
+      "contextShared": false,
+      "sourceUrl": "https://developers.openai.com/api/docs/pricing",
+      "featured": false,
+      "sort": 15,
+      "notes": "核实表未列出上下文窗口。",
+      "schedules": [
+        {
+          "effectiveFrom": "2020-01-01",
+          "label": null,
+          "tiers": [{ "maxInputTokens": null, "inputPerMillion": 2, "outputPerMillion": 12, "label": "标准" }]
+        }
+      ]
+    },
+    {
+      "id": "gpt-5.6-luna",
+      "name": "GPT-5.6 Luna",
+      "provider": "openai",
+      "contextWindow": null,
+      "contextShared": false,
+      "sourceUrl": "https://developers.openai.com/api/docs/pricing",
+      "featured": false,
+      "sort": 16,
+      "notes": "核实表未列出上下文窗口。",
+      "schedules": [
+        {
+          "effectiveFrom": "2020-01-01",
+          "label": null,
+          "tiers": [{ "maxInputTokens": null, "inputPerMillion": 0.2, "outputPerMillion": 1.2, "label": "标准" }]
+        }
+      ]
+    },
+    {
+      "id": "gpt-5.5",
+      "name": "GPT-5.5",
+      "provider": "openai",
+      "contextWindow": null,
+      "contextShared": false,
+      "sourceUrl": "https://developers.openai.com/api/docs/pricing",
+      "featured": false,
+      "sort": 17,
+      "unpublishedLongContextAbove": 272000,
+      "notes": "短上下文标价。核实表未单列超过 272K 的长上下文单价，也未列出上下文窗口。",
+      "schedules": [
+        {
+          "effectiveFrom": "2020-01-01",
+          "label": null,
+          "tiers": [{ "maxInputTokens": null, "inputPerMillion": 5, "outputPerMillion": 30, "label": "标准" }]
+        }
+      ]
+    },
+    {
+      "id": "gpt-5.4-nano",
+      "name": "GPT-5.4 nano",
+      "provider": "openai",
+      "contextWindow": null,
+      "contextShared": false,
+      "sourceUrl": "https://developers.openai.com/api/docs/pricing",
+      "featured": false,
+      "sort": 18,
+      "unpublishedLongContextAbove": 272000,
+      "notes": "短上下文标价。核实表未单列超过 272K 的长上下文单价，也未列出上下文窗口。",
+      "schedules": [
+        {
+          "effectiveFrom": "2020-01-01",
+          "label": null,
+          "tiers": [{ "maxInputTokens": null, "inputPerMillion": 0.2, "outputPerMillion": 1.25, "label": "标准" }]
+        }
+      ]
+    },
+    {
+      "id": "gpt-4.1-mini",
+      "name": "GPT-4.1 mini",
+      "provider": "openai",
+      "contextWindow": null,
+      "contextShared": false,
+      "sourceUrl": "https://developers.openai.com/api/docs/pricing",
+      "featured": false,
+      "sort": 19,
+      "notes": "核实表未列出上下文窗口。",
+      "schedules": [
+        {
+          "effectiveFrom": "2020-01-01",
+          "label": null,
+          "tiers": [{ "maxInputTokens": null, "inputPerMillion": 0.4, "outputPerMillion": 1.6, "label": "标准" }]
+        }
+      ]
+    },
+    {
+      "id": "claude-fable-5-2",
+      "name": "Claude Fable 5.2",
+      "provider": "anthropic",
+      "contextWindow": 1000000,
+      "contextShared": false,
+      "sourceUrl": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "modelPageUrl": "https://platform.claude.com/docs/en/about-claude/models/overview",
+      "featured": true,
+      "sort": 20,
+      "notes": "Claude 4.7 及之后使用新分词器，同样文本大约多出 30% tokens。本地按估算计。",
+      "schedules": [
+        {
+          "effectiveFrom": "2020-01-01",
+          "label": null,
+          "tiers": [{ "maxInputTokens": null, "inputPerMillion": 8, "outputPerMillion": 40, "label": "标准" }]
+        }
+      ]
+    },
+    {
+      "id": "claude-opus-5-5",
+      "name": "Claude Opus 5.5",
+      "provider": "anthropic",
+      "contextWindow": 1000000,
+      "contextShared": false,
+      "sourceUrl": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "modelPageUrl": "https://platform.claude.com/docs/en/about-claude/models/overview",
+      "featured": true,
+      "sort": 21,
+      "notes": "Claude 4.7 及之后使用新分词器，同样文本大约多出 30% tokens。本地按估算计。",
+      "schedules": [
+        {
+          "effectiveFrom": "2020-01-01",
+          "label": null,
+          "tiers": [{ "maxInputTokens": null, "inputPerMillion": 4, "outputPerMillion": 20, "label": "标准" }]
+        }
+      ]
+    },
+    {
+      "id": "claude-sonnet-5-5",
+      "name": "Claude Sonnet 5.5",
+      "provider": "anthropic",
+      "contextWindow": 1000000,
+      "contextShared": false,
+      "sourceUrl": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "modelPageUrl": "https://platform.claude.com/docs/en/about-claude/models/overview",
+      "featured": true,
+      "sort": 22,
+      "notes": "Claude 4.7 及之后使用新分词器，同样文本大约多出 30% tokens。本地按估算计。",
+      "schedules": [
+        {
+          "effectiveFrom": "2020-01-01",
+          "label": null,
+          "tiers": [{ "maxInputTokens": null, "inputPerMillion": 2, "outputPerMillion": 10, "label": "标准" }]
+        }
+      ]
+    },
+    {
+      "id": "claude-haiku-5-5",
+      "name": "Claude Haiku 5.5",
+      "provider": "anthropic",
+      "contextWindow": 1000000,
+      "contextShared": false,
+      "sourceUrl": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "modelPageUrl": "https://platform.claude.com/docs/en/about-claude/models/overview",
+      "featured": true,
+      "sort": 23,
+      "notes": "提示词不超过 100K tokens 为 $0.10 / $0.50；超过时整次请求改为 $0.50 / $2.50。",
+      "schedules": [
+        {
+          "effectiveFrom": "2020-01-01",
+          "label": null,
+          "tiers": [
+            { "maxInputTokens": 100000, "inputPerMillion": 0.1, "outputPerMillion": 0.5, "label": "提示词 ≤100K" },
+            { "maxInputTokens": null, "inputPerMillion": 0.5, "outputPerMillion": 2.5, "label": "提示词 >100K" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gemini-4-carbon",
+      "name": "Gemini 4 Carbon",
+      "provider": "google",
+      "contextWindow": 1048576,
+      "contextShared": true,
+      "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
+      "modelPageUrl": "https://ai.google.dev/gemini-api/docs/models/gemini-4-carbon",
+      "featured": true,
+      "sort": 24,
+      "schedules": [
+        {
+          "effectiveFrom": "2020-01-01",
+          "label": null,
+          "tiers": [{ "maxInputTokens": null, "inputPerMillion": 4, "outputPerMillion": 20, "label": "标准" }]
+        }
+      ]
+    },
+    {
+      "id": "gemini-4-neon",
+      "name": "Gemini 4 Neon",
+      "provider": "google",
+      "contextWindow": 1048576,
+      "contextShared": true,
+      "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
+      "modelPageUrl": "https://ai.google.dev/gemini-api/docs/models/gemini-4-neon",
+      "featured": true,
+      "sort": 25,
+      "schedules": [
+        {
+          "effectiveFrom": "2020-01-01",
+          "label": null,
+          "tiers": [{ "maxInputTokens": null, "inputPerMillion": 3, "outputPerMillion": 15, "label": "标准" }]
+        }
+      ]
+    },
+    {
+      "id": "gemini-4-hydrogen",
+      "name": "Gemini 4 Hydrogen",
+      "provider": "google",
+      "contextWindow": 1048576,
+      "contextShared": true,
+      "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
+      "modelPageUrl": "https://ai.google.dev/gemini-api/docs/models/gemini-4-hydrogen",
+      "featured": true,
+      "sort": 26,
+      "schedules": [
+        {
+          "effectiveFrom": "2020-01-01",
+          "label": null,
+          "tiers": [{ "maxInputTokens": null, "inputPerMillion": 1.5, "outputPerMillion": 7.5, "label": "标准" }]
+        }
+      ]
+    },
+    {
+      "id": "gemini-3.8-flash",
+      "name": "Gemini 3.8 Flash",
+      "provider": "google",
+      "contextWindow": 1048576,
+      "contextShared": false,
+      "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
+      "modelPageUrl": "https://ai.google.dev/gemini-api/docs/models/gemini-3.8-flash",
+      "featured": true,
+      "sort": 27,
+      "notes": "2027-01-01（北京时间）起输入/输出由 $0.75 / $3.75 升至 $1.50 / $7.50。",
+      "schedules": [
+        {
+          "effectiveFrom": "2020-01-01",
+          "label": "促销价（2027-01-01 前）",
+          "tiers": [{ "maxInputTokens": null, "inputPerMillion": 0.75, "outputPerMillion": 3.75, "label": "促销" }]
+        },
+        {
+          "effectiveFrom": "2027-01-01",
+          "label": "2027-01-01 起",
+          "tiers": [{ "maxInputTokens": null, "inputPerMillion": 1.5, "outputPerMillion": 7.5, "label": "标准" }]
+        }
+      ]
+    },
+    {
+      "id": "gemini-3.5-flash-lite",
+      "name": "Gemini 3.5 Flash-Lite",
+      "provider": "google",
+      "contextWindow": 1048576,
+      "contextShared": false,
+      "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
+      "modelPageUrl": "https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite",
+      "featured": true,
+      "sort": 28,
+      "schedules": [
+        {
+          "effectiveFrom": "2020-01-01",
+          "label": null,
+          "tiers": [{ "maxInputTokens": null, "inputPerMillion": 0.3, "outputPerMillion": 2.5, "label": "标准" }]
+        }
+      ]
+    },
+    {
+      "id": "gemini-3.1-pro-preview",
+      "name": "Gemini 3.1 Pro Preview",
+      "provider": "google",
+      "contextWindow": 1048576,
+      "contextShared": false,
+      "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
+      "modelPageUrl": "https://ai.google.dev/gemini-api/docs/models/gemini-3.1-pro-preview",
+      "featured": true,
+      "sort": 29,
+      "notes": "输入不超过 200K tokens 为 $2.00 / $12.00；超过时整次请求改为 $4.00 / $18.00。",
+      "schedules": [
+        {
+          "effectiveFrom": "2020-01-01",
+          "label": null,
+          "tiers": [
+            { "maxInputTokens": 200000, "inputPerMillion": 2, "outputPerMillion": 12, "label": "≤200K" },
+            { "maxInputTokens": null, "inputPerMillion": 4, "outputPerMillion": 18, "label": ">200K" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gemini-3.6-flash",
+      "name": "Gemini 3.6 Flash",
+      "provider": "google",
+      "contextWindow": null,
+      "contextShared": false,
+      "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
+      "modelPageUrl": "https://ai.google.dev/gemini-api/docs/models/gemini-3.6-flash",
+      "featured": false,
+      "sort": 30,
+      "notes": "2027-01-01（北京时间）起输入/输出由 $0.75 / $3.75 升至 $1.50 / $7.50。核实表未列出上下文窗口。",
+      "schedules": [
+        {
+          "effectiveFrom": "2020-01-01",
+          "label": "促销价（2027-01-01 前）",
+          "tiers": [{ "maxInputTokens": null, "inputPerMillion": 0.75, "outputPerMillion": 3.75, "label": "促销" }]
+        },
+        {
+          "effectiveFrom": "2027-01-01",
+          "label": "2027-01-01 起",
+          "tiers": [{ "maxInputTokens": null, "inputPerMillion": 1.5, "outputPerMillion": 7.5, "label": "标准" }]
+        }
+      ]
+    },
+    {
+      "id": "gemini-3.1-flash-lite",
+      "name": "Gemini 3.1 Flash-Lite",
+      "provider": "google",
+      "contextWindow": null,
+      "contextShared": false,
+      "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
+      "modelPageUrl": "https://ai.google.dev/gemini-api/docs/models/gemini-3.1-flash-lite",
+      "featured": false,
+      "sort": 31,
+      "notes": "官方表为文本价格。核实表未列出上下文窗口。",
+      "schedules": [
+        {
+          "effectiveFrom": "2020-01-01",
+          "label": null,
+          "tiers": [{ "maxInputTokens": null, "inputPerMillion": 0.25, "outputPerMillion": 1.5, "label": "文本" }]
+        }
+      ]
+    },
+    {
+      "id": "gemini-3-flash-preview",
+      "name": "Gemini 3 Flash Preview",
+      "provider": "google",
+      "contextWindow": null,
+      "contextShared": false,
+      "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
+      "modelPageUrl": "https://ai.google.dev/gemini-api/docs/models/gemini-3-flash-preview",
+      "featured": false,
+      "sort": 32,
+      "notes": "官方表为文本价格。核实表未列出上下文窗口。",
+      "schedules": [
+        {
+          "effectiveFrom": "2020-01-01",
+          "label": null,
+          "tiers": [{ "maxInputTokens": null, "inputPerMillion": 0.5, "outputPerMillion": 3, "label": "文本" }]
+        }
+      ]
+    },
+    {
+      "id": "gemini-2.5-flash-lite",
+      "name": "Gemini 2.5 Flash-Lite",
+      "provider": "google",
+      "contextWindow": 1048576,
+      "contextShared": false,
+      "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
+      "modelPageUrl": "https://ai.google.dev/gemini-api/docs/models/gemini-2.5-flash-lite",
+      "featured": false,
+      "sort": 33,
+      "notes": "官方表为文本价格。",
+      "schedules": [
+        {
+          "effectiveFrom": "2020-01-01",
+          "label": null,
+          "tiers": [{ "maxInputTokens": null, "inputPerMillion": 0.1, "outputPerMillion": 0.4, "label": "文本" }]
+        }
+      ]
+    }
+  ]
+}
