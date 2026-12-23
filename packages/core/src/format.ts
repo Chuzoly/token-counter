@@ -16,17 +16,33 @@ export function formatUsd(amount: number): string {
 }
 
 /** Convert a USD amount with the labeled reference rate and prefix the currency symbol.
- * Display is always 2 decimals for decimal currencies (USD, MYR, CNY, EUR, GBP, SGD)
- * and 0 decimals for JPY. Calculations stay at full precision; only display is rounded. */
+ * - Exact 0 displays 2 decimals ($0.00) or 0 decimals for JPY (JP¥0).
+ * - Tiny non-zero decimal amounts (0 < abs < 0.01) display 4 decimals (e.g. $0.0004),
+ *   or <$0.0001 when smaller than 0.0001, so short prompts never look stuck at $0.00.
+ * - Amounts >= 0.01 display 2 decimals (0 decimals for JPY >= 1). */
 export function formatMoney(usd: number, currency: CurrencyCode = "USD"): string {
   const spec = currencySpec(currency);
   const amount = (Number.isFinite(usd) ? usd : 0) * spec.perUsd;
   const abs = Math.abs(amount);
-  const digits = currency === "JPY" ? 0 : 2;
-  const text = abs.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
-  const roundsToZero = Number(abs.toFixed(digits)) === 0;
-  const sign = amount < 0 && !roundsToZero ? "-" : "";
-  return `${sign}${spec.symbol}${text}`;
+  const sign = amount < 0 ? "-" : "";
+
+  if (currency === "JPY") {
+    if (abs === 0) return `${spec.symbol}0`;
+    if (abs < 0.01) return `${sign}<${spec.symbol}0.01`;
+    if (abs < 1) {
+      return `${sign}${spec.symbol}${abs.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+    return `${sign}${spec.symbol}${abs.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+  }
+
+  if (abs === 0) return `${spec.symbol}0.00`;
+  if (abs < 0.0001) return `${sign}<${spec.symbol}0.0001`;
+  if (abs < 0.01 && Number(abs.toFixed(4)) < 0.01) {
+    const text4 = abs.toLocaleString("en-US", { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+    return `${sign}${spec.symbol}${text4}`;
+  }
+  const text2 = abs.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return `${sign}${spec.symbol}${text2}`;
 }
 
 export function formatPercent(value: number): string {

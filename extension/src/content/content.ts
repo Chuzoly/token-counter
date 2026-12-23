@@ -31,6 +31,8 @@ import { PREFS_PAGE, uiCopy } from "../ui-copy";
 import { FREE_MONTHLY_TRIM_LIMIT, PRICING_PAGE, getQuotaStatus, type QuotaStatus } from "@token-counter/core/quota";
 import { AUTH_KEY, DEFAULT_SETTINGS, REMOTE_PRICING_KEY, SETTINGS_KEY, THRESHOLD_KEY, TRIM_QUOTA_KEY, initRemotePricing, loadAuthSession, loadPreferences, loadSettings, loadThresholdSettings, loadTrimQuota, type Settings } from "../storage";
 import type { SiteId } from "../sites";
+import { FLOATING_KEY, isEnabledForHost, normalizeFloatingSettings, type FloatingSettings } from "../floating/logic";
+import { loadFloatingSettings } from "../floating/storage";
 
 const site = currentSite();
 if (site && !document.documentElement.dataset.tokenCounter) {
@@ -140,6 +142,9 @@ function boot(siteId: SiteId) {
   const upgradeBtn = wrap.querySelector<HTMLAnchorElement>(".upgrade-btn")!;
 
   let settings: Settings = structuredClone(DEFAULT_SETTINGS);
+  let floating: FloatingSettings = normalizeFloatingSettings(undefined);
+  /** v1.2 master/per-site switches shared with the all-site floating counter. */
+  const floatingAllows = () => isEnabledForHost(floating, location.hostname, settings.enabled[siteId]);
   let cachedConvoTokens = 0;
   let cachedConvoAt = 0;
   let cachedConvoProvider: Provider | null = null;
@@ -428,17 +433,6 @@ function boot(siteId: SiteId) {
   }
 
   function renderPill(text: string) {
-    if (!isVerified) {
-      trimButton.hidden = true;
-      pill.classList.remove("threshold-warn", "threshold-danger");
-      stats.innerHTML = "";
-      const span = document.createElement("span");
-      span.className = "model";
-      span.textContent = prefs.language === "zh" ? "Token Counter · 验证邮箱以启用" : "Token Counter · Verify email to activate";
-      stats.append(span);
-      place();
-      return;
-    }
     trimButton.hidden = false;
     const model = getModel(settings.defaultModel[siteId]);
     const provider = model?.provider ?? "openai";
@@ -599,8 +593,9 @@ function boot(siteId: SiteId) {
   }
 
   function scan() {
-    if (!settings.enabled[siteId]) {
+    if (!floatingAllows()) {
       host.hidden = true;
+      setOpen(null);
       return;
     }
     const next = findComposer(profile);
@@ -749,10 +744,6 @@ function boot(siteId: SiteId) {
   });
 
   stats.addEventListener("click", () => {
-    if (!isVerified) {
-      chrome.runtime.sendMessage({ type: "open-verify" });
-      return;
-    }
     if (compare.hidden) {
       renderCompare(currentText());
       setOpen("compare");
@@ -760,10 +751,6 @@ function boot(siteId: SiteId) {
   });
   trimButton.addEventListener("click", (event) => {
     event.stopPropagation();
-    if (!isVerified) {
-      chrome.runtime.sendMessage({ type: "open-verify" });
-      return;
-    }
     openTrim();
   });
   scrim.addEventListener("click", () => setOpen(null));
@@ -956,8 +943,12 @@ function boot(siteId: SiteId) {
     if (area === "sync" && changes[SETTINGS_KEY]) {
       void loadSettings().then((next) => {
         settings = next;
-        scheduleMeasure();
+        scan();
       });
+    }
+    if (area === "local" && changes[FLOATING_KEY]) {
+      floating = normalizeFloatingSettings(changes[FLOATING_KEY].newValue);
+      scan();
     }
     if (area === "local" && changes[POSITION_KEY]) {
       const value = changes[POSITION_KEY].newValue as { left?: unknown; top?: unknown } | undefined;
@@ -971,7 +962,6 @@ function boot(siteId: SiteId) {
     }
     if (area === "local" && changes[AUTH_KEY]) {
       isVerified = Boolean((changes[AUTH_KEY].newValue as { sessionToken?: string } | undefined)?.sessionToken);
-      if (!isVerified) setOpen(null);
       syncQuotaFromBackground();
       scheduleMeasure();
     }
@@ -1013,7 +1003,7 @@ function boot(siteId: SiteId) {
     return null;
   };
 
-  void Promise.all([loadSettings(), loadPreferences(), loadPosition(), loadAuthSession(), loadTrimQuota(), loadThresholdSettings(), initRemotePricing()]).then(([next, nextPrefs, savedPos, authSession, savedQuota, savedThreshold]) => {
+  void Promise.all([loadSettings(), loadPreferences(), loadPosition(), loadAuthSession(), loadTrimQuota(), loadThresholdSettings(), initRemotePricing(), loadFloatingSettings()]).then(([next, nextPrefs, savedPos, authSession, savedQuota, savedThreshold, , savedFloating]) => {
     chrome.runtime.sendMessage({ type: "pricing-sync" }, () => {
       if (!chrome.runtime.lastError) {
         void initRemotePricing().then(() => {
@@ -1028,6 +1018,7 @@ function boot(siteId: SiteId) {
     isVerified = Boolean(authSession?.sessionToken);
     quotaStatus = getQuotaStatus(authSession?.isPro ? "pro" : "free", savedQuota);
     thresholdSettings = savedThreshold;
+    floating = savedFloating;
     updateResetButtons();
     applyLabels();
     chrome.runtime.sendMessage({ type: "ai-status" }, (response) => {

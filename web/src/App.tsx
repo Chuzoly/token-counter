@@ -31,7 +31,7 @@ import {
   type Provider,
 } from "@token-counter/core";
 import { copy } from "./copy";
-import { EmailVerifyModal, useAuth, type AuthApi } from "./webauth";
+import { CWS_URL, EmailVerifyModal, ZIP_FALLBACK_URL, useAuth, type AuthApi } from "./webauth";
 import { TrimToolbar } from "./TrimToolbar";
 import { VERBOSE_ZH_SAMPLE } from "./samples";
 import { SiteFooterLinks } from "./SeoCalculatorPage";
@@ -76,7 +76,8 @@ export function App({ initialPath }: { initialPath?: string } = {}) {
   );
 }
 
-const DOWNLOAD = "/api/download";
+const DOWNLOAD = CWS_URL;
+const CWS_LINK = { target: "_blank", rel: "noopener noreferrer" } as const;
 const PLATFORMS = ["ChatGPT", "Claude", "Gemini", "Grok", "DeepSeek", "Perplexity", "Poe"] as const;
 const CLIENT_ID_KEY = "tc_client_id";
 const STATS_POLL_MS = 15_000;
@@ -89,12 +90,11 @@ function Shell() {
   const authApi = useAuth(prefs, statsApi.refreshSoon);
   return (
     <>
-      <a className="skip" href="#calculator">{text.skip}</a>
+      <a className="skip" href="#try">{text.skip}</a>
       <Header authApi={authApi} />
       <main>
         <Hero statsApi={statsApi} authApi={authApi} />
-        <TrySandbox authApi={authApi} />
-        <Calculator authApi={authApi} />
+        <UnifiedCalculator authApi={authApi} />
         <Install authApi={authApi} />
         <SavingsCardSection authApi={authApi} />
         <SubscriptionPricing authApi={authApi} />
@@ -219,14 +219,14 @@ function Header({ authApi }: { authApi: AuthApi }) {
         </a>
         <nav aria-label="Primary">
           <a href="#try">{text.nav.tryLive}</a>
-          <a href="#calculator">{text.nav.calculator}</a>
           <a href="#install">{text.nav.install}</a>
           <a href="#pricing">{text.nav.pricing}</a>
+          <a href="#rates">{prefs.language === "zh" ? "模型单价" : "Rates"}</a>
           <a href="#feedback">{text.nav.feedback}</a>
         </nav>
         <div className="nav-end">
           <HeaderPrefs />
-          <a className="btn btn-sm" href={DOWNLOAD} onClick={authApi.handleDownloadClick} id="nav-download">{text.nav.download}</a>
+          <a className="btn btn-sm" href={DOWNLOAD} {...CWS_LINK} onClick={authApi.handleDownloadClick} id="nav-download">{text.nav.download}</a>
         </div>
       </div>
     </header>
@@ -296,22 +296,90 @@ function LiveStatsBar({ statsApi }: { statsApi: StatsApi }) {
   );
 }
 
+const HERO_DEMO_MODELS = [
+  { id: "gpt-6.3-astra", name: "GPT-6.3 Astra", provider: "openai" as const },
+  { id: "claude-fable-5-2", name: "Claude Fable 5.2", provider: "anthropic" as const },
+  { id: "gemini-4-carbon", name: "Gemini 4 Carbon", provider: "google" as const },
+] as const;
+
+function HeroShowcase() {
+  const { prefs } = usePrefs();
+  const zh = prefs.language === "zh";
+  const [modelIdx, setModelIdx] = useState(0);
+  const [collapsed, setCollapsed] = useState(false);
+  const sampleText = zh
+    ? "帮我把这份产品发布说明改写得更精炼，保留核心功能、上线日期 2026-12-23 与升级要点，控制在 120 字以内。"
+    : "Summarize our Q4 product release note into 4 crisp bullets, keeping the launch date 2026-12-23 and key API changes under 100 words.";
+  const activeModel = HERO_DEMO_MODELS[modelIdx];
+  const rows = useMemo(() => compareCosts({ text: sampleText, outputTokens: 0, featuredOnly: false }), [sampleText]);
+  const row = rows.find((r) => r.modelId === activeModel.id) ?? rows[0];
+
+  return (
+    <div className="hero-showcase" aria-label={zh ? "全网页悬浮插件实时演示" : "Live floating extension preview"}>
+      <div className="showcase-bar">
+        <span className="showcase-dots" aria-hidden="true"><i /><i /><i /></span>
+        <span className="showcase-url">{zh ? "任意网页 · Notion / Gmail / ChatGPT / X" : "Any website · Notion / Gmail / ChatGPT / X"}</span>
+        <span className="showcase-shortcut">Alt+Shift+T</span>
+      </div>
+      <div className="showcase-body">
+        <div className="showcase-editor">
+          <p className="showcase-editor-label">{zh ? "正在输入…" : "Typing in any input box…"}</p>
+          <p className="showcase-editor-text">{sampleText}<span className="showcase-caret" aria-hidden="true" /></p>
+        </div>
+        {collapsed ? (
+          <button
+            type="button"
+            className="showcase-edge-tab"
+            onClick={() => setCollapsed(false)}
+            title={zh ? "点击展开悬浮胶囊" : "Expand floating pill"}
+          >
+            <img src="/favicon.svg" width="16" height="16" alt="" />
+          </button>
+        ) : (
+          <div className="showcase-pill" role="status">
+            <img src="/favicon.svg" width="18" height="18" alt="" />
+            <strong className="showcase-pill-count">{formatTokens(row?.inputTokens ?? 28)} tok</strong>
+            <span className="showcase-pill-cost">≈ {formatMoney(row?.inputCostUsd ?? 0.0002, prefs.currency)}</span>
+            <button
+              type="button"
+              className="showcase-pill-model"
+              onClick={() => setModelIdx((i) => (i + 1) % HERO_DEMO_MODELS.length)}
+              title={zh ? "点击切换计费模型" : "Click to switch model"}
+            >
+              {activeModel.name} ▾
+            </button>
+            <button
+              type="button"
+              className="showcase-pill-icon"
+              onClick={() => setCollapsed(true)}
+              aria-label={zh ? "收起到边缘" : "Collapse to edge"}
+              title={zh ? "收起到边缘" : "Collapse to edge"}
+            >–</button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function Hero({ statsApi, authApi }: { statsApi: StatsApi; authApi: AuthApi }) {
   const { prefs } = usePrefs();
   const text = copy(prefs.language);
+  const zh = prefs.language === "zh";
   return (
     <section className="hero" id="top">
       <p className="eyebrow"><span className="eyebrow-dot" aria-hidden="true" />{text.hero.kicker} {VERIFIED_ON}</p>
-      <h1>{text.hero.titleLead} <span className="h1-muted">{text.hero.titleRest}</span></h1>
+      <h1>{text.hero.titleLead}{zh ? "" : " "}<span className="h1-muted">{text.hero.titleRest}</span></h1>
       <p className="lede">{text.hero.lede}</p>
-      <LiveStatsBar statsApi={statsApi} />
       <div className="cta">
-        <a className="btn btn-lg" href={DOWNLOAD} onClick={authApi.handleDownloadClick} id="hero-download">
+        <a className="btn btn-lg" href={DOWNLOAD} {...CWS_LINK} onClick={authApi.handleDownloadClick} id="hero-download">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v8m0 0 3.2-3.2M8 10 4.8 6.8M2.5 13.5h11" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
           {text.hero.download}
         </a>
-        <a className="btn btn-lg btn-ghost" href="#calculator">{text.hero.try}</a>
+        <a className="btn btn-lg btn-ghost" href="#try">{text.hero.try}</a>
       </div>
+      <HeroShowcase />
+      <LiveStatsBar statsApi={statsApi} />
       {authApi.session ? (
         <div className="account-chip" id="account-chip">
           <span className="account-email"><span className="account-dot" aria-hidden="true" />{authApi.session.email}</span>
@@ -335,78 +403,6 @@ function Hero({ statsApi, authApi }: { statsApi: StatsApi; authApi: AuthApi }) {
   );
 }
 
-
-const SANDBOX_MODEL_IDS = ["gpt-6.3-astra", "claude-fable-5-2", "gemini-4-carbon"] as const;
-
-function TrySandbox({ authApi }: { authApi: AuthApi }) {
-  const { prefs } = usePrefs();
-  const text = copy(prefs.language);
-  const t = text.sandbox;
-  const zh = prefs.language === "zh";
-  const [sampleLang, setSampleLang] = useState<Language>(prefs.language);
-  const [draft, setDraft] = useState<string>(() => (prefs.language === "zh" ? VERBOSE_ZH_SAMPLE : t.sampleEnText));
-
-  const modelRows = useMemo(() => {
-    const all = compareCosts({ text: draft, outputTokens: 0, featuredOnly: false });
-    return SANDBOX_MODEL_IDS.map((id) => all.find((r) => r.modelId === id)).filter((r): r is NonNullable<typeof r> => Boolean(r));
-  }, [draft]);
-
-  function loadSample(lang: Language) {
-    setSampleLang(lang);
-    setDraft(lang === "zh" ? VERBOSE_ZH_SAMPLE : t.sampleEnText);
-  }
-
-  return (
-    <section className="section sandbox" id="try">
-      <div className="sandbox-card">
-        <div className="sandbox-top">
-          <div className="sandbox-heading">
-            <p className="eyebrow">{t.kicker}</p>
-            <h2>{t.title}</h2>
-            <p className="sandbox-sub">{t.sub}</p>
-          </div>
-          <div className="sandbox-samples" role="group" aria-label="Sample prompts">
-            <button type="button" className={sampleLang === "en" ? "on" : ""} onClick={() => loadSample("en")} id="try-sample-en">
-              {t.sampleEn}
-            </button>
-            <button type="button" className={sampleLang === "zh" ? "on" : ""} onClick={() => loadSample("zh")} id="try-sample-zh">
-              {t.sampleZh}
-            </button>
-          </div>
-        </div>
-
-        <label className="sr-label" htmlFor="try-prompt">{zh ? "提示词" : "Prompt"}</label>
-        <textarea
-          id="try-prompt"
-          className="sandbox-input"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          spellCheck={false}
-          rows={5}
-        />
-
-        <TrimToolbar
-          authApi={authApi}
-          text={draft}
-          onText={setDraft}
-          onReset={() => loadSample(sampleLang)}
-          idPrefix="try"
-          onSignIn={authApi.openVerify}
-        />
-
-        <div className="sandbox-models">
-          {modelRows.map((row) => (
-            <div key={row.modelId} className="sandbox-model">
-              <span className="sandbox-model-name">{row.modelName}</span>
-              <strong className="sandbox-model-cost">{formatMoney(row.inputCostUsd, prefs.currency)}</strong>
-              <small>{formatTokens(row.inputTokens)} tokens</small>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
 
 function renderSavingsCardPng(opts: {
   title: string;
@@ -598,94 +594,74 @@ function SavingsCardSection({ authApi }: { authApi: AuthApi }) {
   );
 }
 
-function Calculator({ authApi }: { authApi: AuthApi }) {
+function UnifiedCalculator({ authApi }: { authApi: AuthApi }) {
   const { prefs } = usePrefs();
   const text = copy(prefs.language);
-  const [value, setValue] = useState(PROMPT_PRESETS[0].text);
+  const t = text.sandbox;
+  const zh = prefs.language === "zh";
+  const [value, setValue] = useState<string>(() => (prefs.language === "zh" ? VERBOSE_ZH_SAMPLE : t.sampleEnText));
   const [outputTokens, setOutputTokens] = useState(0);
-  const [basis, setBasis] = useState<"original" | "simplified">("simplified");
   const [showAll, setShowAll] = useState(false);
   const [activeId, setActiveId] = useState("gpt-6.3-astra");
-  const [copied, setCopied] = useState(false);
   const [clipMessage, setClipMessage] = useState("");
   const debounced = useDebounced(value, 80);
-  const trim = useMemo(
-    () => simplifyPrompt(debounced, { modelId: activeId }),
-    [debounced, activeId],
-  );
-  const pricedText = basis === "simplified" ? trim.simplified : debounced;
   const measured = useMemo(() => measurePrompt(debounced), [debounced]);
   const rows = useMemo(
-    () => compareCosts({ text: pricedText, outputTokens, featuredOnly: !showAll }),
-    [pricedText, outputTokens, showAll],
+    () => compareCosts({ text: debounced, outputTokens, featuredOnly: !showAll }),
+    [debounced, outputTokens, showAll],
   );
-  const badge = formatSavingsBadge(trim.savedTokens, trim.savedPercent, trim.savedCostUsd, prefs);
-  const activeName = rows.find((row) => row.modelId === activeId)?.modelName ?? activeId;
 
   async function pastePrompt() {
     setClipMessage("");
     try {
       const clip = await navigator.clipboard.readText();
       setValue(clip);
-      setBasis("original");
     } catch {
       setClipMessage(text.calc.clipError);
     }
   }
 
-  async function copyBack() {
-    const next = trim.simplified;
-    try {
-      await navigator.clipboard.writeText(next);
-    } catch {
-      const helper = document.createElement("textarea");
-      helper.value = next;
-      document.body.append(helper);
-      helper.select();
-      document.execCommand("copy");
-      helper.remove();
-    }
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1600);
-  }
-
-  function applyBack() {
-    if (trim.savedTokens > 0 || trim.savedCostUsd > 0) {
-      void authApi.recordSavings(trim.savedTokens, trim.savedCostUsd);
-    }
-    setValue(trim.simplified);
-    setBasis("original");
-    document.getElementById("prompt")?.focus();
-  }
-
-  function focusTrim() {
-    setBasis("simplified");
-    document.getElementById("trim-result")?.scrollIntoView({ behavior: "smooth", block: "center" });
-  }
-
   return (
-    <section className="section panel" id="calculator">
-      <aside className="utility-banner">
-        <strong>{text.calc.banner}</strong>
-        <span>{text.calc.bannerNote}</span>
-      </aside>
+    <section className="section panel" id="try">
+      <span id="calculator" className="anchor-alias" aria-hidden="true" />
       <div className="section-head">
-        <p className="eyebrow">{text.calc.kicker}</p>
-        <h2>{text.calc.title}</h2>
+        <p className="eyebrow">{t.kicker}</p>
+        <h2>{t.title}</h2>
+        <p className="sandbox-sub">{t.sub}</p>
       </div>
       <div className="presets">
-        {PROMPT_PRESETS.map((preset) => (
+        <button type="button" className={value === t.sampleEnText ? "on" : ""} onClick={() => setValue(t.sampleEnText)} id="try-sample-en">
+          {t.sampleEn}
+        </button>
+        <button type="button" className={value === VERBOSE_ZH_SAMPLE ? "on" : ""} onClick={() => setValue(VERBOSE_ZH_SAMPLE)} id="try-sample-zh">
+          {t.sampleZh}
+        </button>
+        {PROMPT_PRESETS.filter((p) => p.id === "mix" || p.id === "code").map((preset) => (
           <button key={preset.id} type="button" className={value === preset.text ? "on" : ""} onClick={() => setValue(preset.text)}>
             {text.presets[preset.id] ?? preset.label}
           </button>
         ))}
       </div>
-      <label className="editor-label" htmlFor="prompt">{text.calc.prompt}</label>
-      <textarea id="prompt" value={value} onChange={(event) => setValue(event.target.value)} spellCheck={false} />
+      <label className="editor-label" htmlFor="try-prompt">{text.calc.prompt}</label>
+      <textarea
+        id="try-prompt"
+        className="sandbox-input"
+        value={value}
+        onChange={(event) => setValue(event.target.value)}
+        spellCheck={false}
+        rows={5}
+      />
+      <TrimToolbar
+        authApi={authApi}
+        text={value}
+        onText={setValue}
+        onReset={() => setValue(zh ? VERBOSE_ZH_SAMPLE : t.sampleEnText)}
+        idPrefix="try"
+        onSignIn={authApi.openVerify}
+      />
       <div className="calc-actions">
         <button type="button" className="btn ghost" onClick={() => void pastePrompt()}>{text.calc.paste}</button>
         <button type="button" className="btn ghost" onClick={() => setValue("")}>{text.calc.clear}</button>
-        <button type="button" className="btn" onClick={focusTrim}>{text.calc.trim}</button>
         <label>
           {text.calc.output}
           <input
@@ -697,6 +673,7 @@ function Calculator({ authApi }: { authApi: AuthApi }) {
           />
           tokens
         </label>
+        <label className="check"><input type="checkbox" checked={showAll} onChange={(event) => setShowAll(event.target.checked)} /> {text.calc.showAll}</label>
       </div>
       {clipMessage ? <p className="clip-note">{clipMessage}</p> : null}
       <div className="live-strip">
@@ -718,29 +695,8 @@ function Calculator({ authApi }: { authApi: AuthApi }) {
             <strong>{formatTokens(measured.byProvider.google.tokens)}</strong>
           </article>
         </div>
-        <p className="savings-pill live-savings" aria-live="polite">
-          {badge}
-          {basis === "simplified" ? text.calc.bySimplified : text.calc.byOriginal}
-        </p>
       </div>
-      <div className="trim-result" id="trim-result">
-        <div className="trim-head">
-          <h3>{text.calc.result}</h3>
-          <span className="savings-pill">{badge}</span>
-        </div>
-        <p>{text.calc.follow} {activeName}. {prefs.language === "zh" ? "代码块、数字和术语会留下来。下面的 Token 和费用会跟着原文、精简结果一起变。" : "Code blocks, numbers, and terms stay. Tokens and cost below follow the original and the trimmed prompt."}</p>
-        <pre>{trim.simplified || text.calc.empty}</pre>
-        <div className="calc-actions">
-          <button type="button" className="btn big" onClick={() => void copyBack()}>{copied ? text.calc.copied : text.calc.copy}</button>
-          <button type="button" className="btn ghost" onClick={applyBack}>{text.calc.apply}</button>
-        </div>
-        <div className="segmented">
-          <button type="button" className={basis === "original" ? "on" : ""} onClick={() => setBasis("original")}>{text.calc.priceOriginal}</button>
-          <button type="button" className={basis === "simplified" ? "on" : ""} onClick={() => setBasis("simplified")}>{text.calc.priceSimplified}</button>
-          <label className="check"><input type="checkbox" checked={showAll} onChange={(event) => setShowAll(event.target.checked)} /> {text.calc.showAll}</label>
-        </div>
-      </div>
-      <div className="table-wrap">
+      <div className="table-wrap" role="region" aria-label={text.calc.caption} tabIndex={0}>
         <table>
           <caption>{text.calc.caption} {VERIFIED_ON}</caption>
           <thead>
@@ -794,8 +750,11 @@ function Install({ authApi }: { authApi: AuthApi }) {
         ))}
       </ol>
       <div className="install-foot">
-        <a className="btn" href={DOWNLOAD} onClick={authApi.handleDownloadClick}>{copy(prefs.language).hero.download}</a>
-        <p className="store-note">{text.store}</p>
+        <a className="btn" href={DOWNLOAD} {...CWS_LINK} onClick={authApi.handleDownloadClick}>{copy(prefs.language).hero.download}</a>
+        <p className="store-note">
+          {text.store}{" "}
+          <a className="zip-fallback" href={ZIP_FALLBACK_URL} download>{text.zipFallback}</a>
+        </p>
       </div>
     </section>
   );
@@ -899,7 +858,7 @@ function SubscriptionPricing({ authApi }: { authApi: AuthApi }) {
             ))}
           </ul>
           <div className="plan-actions">
-            <a className="btn btn-ghost" href={DOWNLOAD} onClick={authApi.handleDownloadClick}>
+            <a className="btn btn-ghost" href={DOWNLOAD} {...CWS_LINK} onClick={authApi.handleDownloadClick}>
               {t.freeCta}
             </a>
             {authApi.session && !isPro && typeof remaining === "number" ? (
@@ -964,17 +923,44 @@ function SubscriptionPricing({ authApi }: { authApi: AuthApi }) {
   );
 }
 
+const POPULAR_RATE_IDS = new Set([
+  "gpt-6.3-astra",
+  "gpt-5.4-mini",
+  "gpt-4o",
+  "gpt-4o-mini",
+  "claude-fable-5-2",
+  "claude-sonnet-5-5",
+  "gemini-4-carbon",
+  "gemini-3.8-flash",
+]);
+
+function cleanModelNote(note: string | undefined, language: Language): string {
+  const localized = localizeNote(note, language);
+  if (!localized) return "—";
+  const cleaned = localized
+    .replace(/Short-context price[^.]*\.?\s*/gi, "")
+    .replace(/短上下文价格[^。]*。?\s*/g, "")
+    .trim();
+  return cleaned || "—";
+}
+
 function Pricing() {
   const { prefs } = usePrefs();
   const text = copy(prefs.language);
   const [provider, setProvider] = useState<"all" | Provider>("all");
   const [query, setQuery] = useState("");
+  const [expanded, setExpanded] = useState(false);
   const needle = query.trim().toLowerCase();
-  const rows = MODELS.filter((model) => {
+  const filteredRows = MODELS.filter((model) => {
     if (provider !== "all" && model.provider !== provider) return false;
     if (!needle) return true;
     return `${model.name} ${model.id} ${PROVIDER_LABELS[model.provider]}`.toLowerCase().includes(needle);
   });
+  const canCollapse = provider === "all" && !needle;
+  const visibleRows = canCollapse && !expanded
+    ? filteredRows.filter((m) => POPULAR_RATE_IDS.has(m.id))
+    : filteredRows;
+
   return (
     <section className="section pricing" id="rates">
       <div className="section-head">
@@ -990,7 +976,7 @@ function Pricing() {
         ))}
         <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={text.pricing.searchPlaceholder} aria-label={text.pricing.searchLabel} />
       </div>
-      <div className="table-wrap">
+      <div className="table-wrap" role="region" aria-label={text.pricing.caption} tabIndex={0}>
         <table>
           <caption>{text.pricing.caption} {VERIFIED_ON}</caption>
           <thead>
@@ -1001,20 +987,28 @@ function Pricing() {
             </tr>
           </thead>
           <tbody>
-            {rows.map((model) => (
+            {visibleRows.map((model) => (
               <tr key={model.id}>
                 <td><strong>{model.name}</strong><small>{PROVIDER_LABELS[model.provider]}</small></td>
                 <td><code>{model.id}</code></td>
                 <td>{priceSummary(model, "inputPerMillion", prefs.language, prefs.currency)}</td>
                 <td>{priceSummary(model, "outputPerMillion", prefs.language, prefs.currency)}</td>
                 <td>{formatContext(model, prefs.language)}</td>
-                <td>{localizeNote(model.notes, prefs.language)}</td>
+                <td>{cleanModelNote(model.notes, prefs.language)}</td>
                 <td><a href={model.modelPageUrl ?? model.sourceUrl}>{text.pricing.official}</a></td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      {canCollapse ? (
+        <div className="rates-toggle-row">
+          <button type="button" className="btn btn-ghost btn-sm" id="toggle-all-rates" onClick={() => setExpanded((v) => !v)}>
+            {expanded ? text.pricing.showLessBtn : text.pricing.showAllBtn(MODELS.length)}
+          </button>
+        </div>
+      ) : null}
+      <p className="rates-footnote">{text.pricing.footnote}</p>
       <p className="sources">
         <a href={PRICING_SOURCES.openai}>OpenAI</a>
         <a href={PRICING_SOURCES.anthropic}>Anthropic</a>

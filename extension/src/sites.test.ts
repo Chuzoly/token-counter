@@ -61,7 +61,7 @@ describe("site profiles", () => {
     expect(sync.matches).toEqual(["https://tokencounter.chuzoly.com/*"]);
     expect(manifest.description.length).toBeLessThanOrEqual(132);
     expect(manifest.short_name).toBe("Token Counter");
-    expect(manifest.version).toBe("1.1.0");
+    expect(manifest.version).toBe("1.2.0");
     expect(manifest.homepage_url).toBe("https://tokencounter.chuzoly.com/");
     for (const size of ["16", "32", "48", "128"]) expect(manifest.icons[size]).toBe(`icons/icon${size}.png`);
     expect(JSON.stringify(manifest)).not.toMatch(/http:\/\/(localhost|127\.0\.0\.1)/);

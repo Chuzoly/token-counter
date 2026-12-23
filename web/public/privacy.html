@@ -61,16 +61,21 @@
     <main>
       <p class="eyebrow">Token Counter</p>
       <h1>Privacy Policy</h1>
-      <p class="updated">Effective date: December 18, 2026 · Applies to the Token Counter browser extension (Chrome &amp; Edge) and https://tokencounter.chuzoly.com</p>
+      <p class="updated">Effective date: December 23, 2026 (v1.2.0) · Applies to the Token Counter browser extension and https://tokencounter.chuzoly.com</p>
 
       <div class="summary">
-        <p><strong>In short:</strong> Token Counter counts characters, tokens, and estimated cost entirely inside your browser. The text you type into ChatGPT, Claude, Gemini, or Grok never leaves your browser and is never sent to Token Counter's servers. We do not sell data, show ads, or share data with unrelated third parties.</p>
+        <p><strong>In short:</strong> Token Counter counts characters, tokens, and estimated cost 100% locally inside your browser across all websites. No typed text is ever sent to any server (except when you explicitly trigger AI Deep Trim). Password, payment card, and OTP/verification-code fields are automatically skipped. We do not sell data, show ads, or share data with unrelated third parties.</p>
       </div>
 
       <section>
-        <h2>1. 100% local token counting and cost calculation</h2>
-        <p>The extension reads the text in the prompt box of the supported AI websites (chatgpt.com, chat.openai.com, claude.ai, gemini.google.com, grok.com, chat.deepseek.com, perplexity.ai, and poe.com) only to count characters and tokens and to estimate cost in your browser. Prompt text is never uploaded to Token Counter, is not stored on any server, and is not used for analytics or model training. The web calculator on our website also runs entirely in your browser.</p>
-        <p>The extension stores only your settings locally: language and currency preferences, the models you select, pill position, and optional data described below.</p>
+        <h2>1. 100% local token counting &amp; all-websites permission (<code>&lt;all_urls&gt;</code>)</h2>
+        <p>Starting in v1.2.0, Token Counter requests the <code>&lt;all_urls&gt;</code> permission so the floating Token Counter pill can appear on any website where you type (such as Gmail, Notion, X, docs, or web editors) as well as the 7 dedicated AI sites (chatgpt.com, claude.ai, gemini.google.com, grok.com, chat.deepseek.com, perplexity.ai, and poe.com).</p>
+        <ul>
+          <li><strong>100% local processing:</strong> Token counting and cost estimation run strictly inside your browser's memory. Typed text is never sent to Token Counter's servers, never logged, and never used for analytics or model training (the sole exception is when you explicitly click AI Deep Trim, described in Section 2).</li>
+          <li><strong>Automatic sensitive-field filtering:</strong> The extension automatically detects and skips <code>type="password"</code> inputs, credit/payment card fields (<code>cc-*</code>, CVV/CVC, card number), and one-time passcode / OTP verification inputs. It never reads or counts text in those fields.</li>
+          <li><strong>Instant user control:</strong> You can collapse the pill to a screen edge tab, turn it off for the current website, or turn it off globally in one click from the pill, popup, or keyboard shortcut (<code>Alt+Shift+T</code> / <code>Option+Shift+T</code>).</li>
+        </ul>
+        <p>The extension stores only your settings locally: language and currency preferences, selected models, per-site on/off state, pill position, local usage stats, and optional data described below. No account or login is required to count tokens.</p>
       </section>
 
       <section>
@@ -130,9 +135,10 @@
 
       <div class="zh" lang="zh-CN">
         <h1 style="font-size:30px">隐私政策（中文摘要）</h1>
-        <p class="updated">生效日期：2026 年 12 月 18 日</p>
+        <p class="updated">生效日期：2026 年 12 月 23 日（v1.2.0）</p>
         <ul>
-          <li><strong>100% 本地计算：</strong>你在 ChatGPT、Claude、Gemini、Grok 输入框中输入的提示词只在浏览器本地统计字符、Token 和预估费用，不会离开浏览器，也不会发送到 Token Counter 的服务器。</li>
+          <li><strong>全网页权限（<code>&lt;all_urls&gt;</code>）与 100% 本地计算：</strong>v1.2.0 申请全网页权限仅用于在任意网页的输入框旁实时计算 Token 和预估费用。所有计数都在浏览器本地完成，不会向任何服务器上传你输入的文字（仅在你主动点击「AI 深度精简」时，才会临时发送该条提示词以返回精简结果，且不留存、不训练）。</li>
+          <li><strong>自动跳过敏感输入框：</strong>插件会自动识别并跳过密码框（<code>password</code>）、银行卡/支付字段（<code>cc-*</code>、CVV 等）和验证码（OTP）输入框，绝不读取其中内容；你也随时可以通过悬浮条、弹窗或快捷键 <code>Alt+Shift+T</code> 一键关闭当前网站或全局关闭。</li>
           <li><strong>可选 AI 深度提炼：</strong>如果你填写自己的 OpenAI / Anthropic / Google API Key，密钥只保存在本机 <code>chrome.storage.local</code>，请求由浏览器直接发往你选择的服务商，不经过 Token Counter 服务器。</li>
           <li><strong>可选邮箱验证与月度报告：</strong>只有你主动通过 6 位邮箱验证码验证后，我们才会在 Cloudflare D1 中保存你的邮箱、语言/货币偏好，以及累计节省的 Token 数、金额和精简次数等数字统计（不含提示词），用于通过 Resend 发送月度节省报告邮件，并关联你主动提交的反馈。</li>
           <li><strong>不出售、不用于广告：</strong>我们不出售数据，不用于广告，也不与无关第三方共享。</li>

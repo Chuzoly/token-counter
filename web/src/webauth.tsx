@@ -11,16 +11,26 @@ import {
 import { copy } from "./copy";
 import { usePrefs } from "./prefs";
 
-const DOWNLOAD = "/api/download";
+/** Live Chrome Web Store listing (primary install destination). */
+export const CWS_URL = "https://chromewebstore.google.com/detail/token-counter/blaehpebfhndgahfflholaefjkbhacbj";
+/** Manual ZIP kept only as a small fallback for developers / Edge. */
+export const ZIP_FALLBACK_URL = "/downloads/token-counter-extension-v1.0.0.zip";
+const DOWNLOAD_TRACK = "/api/download";
+
+/**
+ * Increment the download counter without navigating away. The stats endpoint
+ * counts GET /api/download, so a keepalive fetch (redirect not followed) is used.
+ */
+export function trackInstallClick(refreshSoon?: () => void) {
+  try {
+    void fetch(DOWNLOAD_TRACK, { method: "GET", keepalive: true, redirect: "manual", cache: "no-store" }).catch(() => {});
+  } catch { /* ignore */ }
+  refreshSoon?.();
+}
 
 export function triggerZipDownload(refreshSoon: () => void) {
-  const a = document.createElement("a");
-  a.href = DOWNLOAD;
-  a.rel = "noopener";
-  document.body.append(a);
-  a.click();
-  a.remove();
-  refreshSoon();
+  window.open(CWS_URL, "_blank", "noopener,noreferrer");
+  trackInstallClick(refreshSoon);
 }
 
 export function useAuth(prefs: { language: Language; currency: CurrencyCode }, refreshSoon: () => void) {
@@ -110,16 +120,11 @@ export function useAuth(prefs: { language: Language; currency: CurrencyCode }, r
     }
   }, [persist, syncToExtension]);
 
-  const handleDownloadClick = useCallback((event: MouseEvent<HTMLAnchorElement>) => {
-    if (session) {
-      refreshSoon();
-      return;
-    }
-    event.preventDefault();
-    setVerifyForFeedback(false);
-    setDownloadAfter(true);
-    setModalOpen(true);
-  }, [session, refreshSoon]);
+  // Primary install buttons link straight to the Chrome Web Store (new tab);
+  // a click only records the download stat. No email gate before installing.
+  const handleDownloadClick = useCallback((_event: MouseEvent<HTMLAnchorElement>) => {
+    trackInstallClick(refreshSoon);
+  }, [refreshSoon]);
 
   const launchCheckout = useCallback(async (activeSession: AuthSession, interval: "month" | "year") => {
     setCheckoutBusy(true);

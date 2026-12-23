@@ -742,7 +742,7 @@ export function buildSeoJsonLd(page: SeoPageConfig): string {
     applicationCategory: "BrowserApplication",
     operatingSystem: "Chrome, Microsoft Edge, Web",
     url: page.canonical,
-    downloadUrl: `${SITE}/downloads/token-counter-extension-v1.0.0.zip`,
+    downloadUrl: "https://chromewebstore.google.com/detail/token-counter/blaehpebfhndgahfflholaefjkbhacbj",
     softwareVersion: "1.1.0",
     inLanguage: ["en", "zh-CN"],
     datePublished: "2026-12-18",

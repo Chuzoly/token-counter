@@ -59,7 +59,7 @@ export interface Copy {
     tier: string;
     unpublished: string;
   };
-  install: { kicker: string; title: string; steps: { title: string; body: string }[]; store: string };
+  install: { kicker: string; title: string; steps: { title: string; body: string }[]; store: string; zipFallback: string };
   pricing: {
     kicker: string;
     title: string;
@@ -70,6 +70,9 @@ export interface Copy {
     caption: string;
     headers: [string, string, string, string, string, string, string];
     official: string;
+    showAllBtn: (count: number) => string;
+    showLessBtn: string;
+    footnote: string;
   };
   feedback: {
     kicker: string; title: string; lede: string;
@@ -192,19 +195,19 @@ const en: Copy = {
     feedback: "Feedback",
     pricing: "Pricing",
     preferences: "Preferences",
-    download: "Download",
+    download: "Add to Chrome",
   },
   hero: {
-    kicker: "Browser extension · v1.0.0 · Prices verified",
+    kicker: "Chrome extension · All websites + 7 AI sites · Prices verified",
     titleLead: "Tokens and cost,",
     titleRest: "right beside your prompt.",
-    lede: "See characters, tokens, context usage, and estimated cost beside the composer on ChatGPT, Claude, Gemini, Grok, DeepSeek, Perplexity & Poe, and trim filler in one click.",
-    download: "Download for Chrome & Edge (v1.0.0)",
+    lede: "A floating token & cost counter that appears automatically as you type on any website — plus full context bar, model comparison, and one-click prompt trim on 7 AI sites.",
+    download: "Add to Chrome — Free",
     try: "Try Web Calculator",
     points: [
-      "100% local counting, nothing uploaded",
-      "Exact OpenAI counts · estimated Claude and Gemini",
-      "One-click trim, with the tokens and cost you save",
+      "Works on all websites + 7 dedicated AI sites",
+      "100% local counting · zero login required",
+      "Auto-skips password, payment & OTP fields",
     ],
     stage: "Extension preview",
     sample: "Shorten this release note and keep the date 2026-12-18.",
@@ -269,14 +272,15 @@ const en: Copy = {
     unpublished: "long-context price unpublished",
   },
   install: {
-    kicker: "About a minute",
-    title: "Load the unpacked extension in three steps.",
+    kicker: "About 10 seconds",
+    title: "Add Token Counter to Chrome in one click.",
     steps: [
-      { title: "Download and unzip", body: "Unzip the package. Choose the folder that contains manifest.json directly." },
-      { title: "Open the extensions page and turn on Developer mode", body: "In Chrome open chrome://extensions. In Edge open edge://extensions. Turn on Developer mode." },
-      { title: "Click Load unpacked", body: "Select the unzipped folder. Open ChatGPT, Claude, Gemini, or Grok and the pill appears beside the composer." },
+      { title: "Click “Add to Chrome”", body: "Any install button on this page opens the official Token Counter listing on the Chrome Web Store. Click “Add to Chrome”." },
+      { title: "Confirm the prompt", body: "Chrome asks you to confirm. Click “Add extension”. No ZIP file and no Developer mode needed." },
+      { title: "Start typing on any website", body: "No login needed. Type in any webpage input to see live tokens & cost, or open ChatGPT, Claude, Gemini, Grok, DeepSeek, Perplexity, or Poe for the full AI HUD. Toggle anytime via popup or Alt+Shift+T." },
     ],
-    store: "One-click install from the Chrome Web Store and Edge Add-ons is coming. For now, load it with Developer mode.",
+    store: "Installed from the Chrome Web Store, so updates arrive automatically. Using Edge or prefer a manual install?",
+    zipFallback: "Download the ZIP (for developers)",
   },
   pricing: {
     kicker: "Verified",
@@ -288,6 +292,9 @@ const en: Copy = {
     caption: "Verified prices",
     headers: ["Model", "API ID", "Input", "Output", "Context", "Notes", "Source"],
     official: "Official docs",
+    showAllBtn: (count) => `Show all ${count} models`,
+    showLessBtn: "Show popular models",
+    footnote: "Standard short-context API pricing per 1M tokens. Prompts exceeding a model's context threshold switch to its long-context tier.",
   },
   feedback: {
     kicker: "Feedback",
@@ -359,13 +366,13 @@ const en: Copy = {
     usdBillingNote: (usdAmount, intervalLabel) => `Billed in USD by Stripe (${usdAmount}${intervalLabel}). Cancel anytime.`,
     freeName: "Free",
     freeTag: "Everything you need for daily token & cost visibility",
-    freeCta: "Download Free",
+    freeCta: "Add to Chrome — Free",
     freeCurrent: "Current Plan",
     freeFeatures: [
-      "Live token, cost & context bar on ChatGPT, Claude, Gemini, Grok, DeepSeek, Perplexity & Poe",
-      "Side-by-side model price comparison",
-      "6 AI trims / month (including EN-translation mode, resets on the 1st)",
-      "100% local counting — prompts never leave your browser",
+      "All-websites floating token & cost counter — works immediately with zero login",
+      "Full HUD + context bar on ChatGPT, Claude, Gemini, Grok, DeepSeek, Perplexity & Poe",
+      "Side-by-side model price comparison & instant model switcher",
+      "6 free AI trims / month (optional sign-in, resets on the 1st) · 100% local counting",
     ],
     proName: "Pro",
     proBadge: "Most Popular",
@@ -443,16 +450,16 @@ const zh: Copy = {
     feedback: "反馈",
     pricing: "价格",
     preferences: "偏好",
-    download: "下载插件",
+    download: "安装插件",
   },
   hero: {
-    kicker: "浏览器插件 · v1.0.0 · 定价核实",
+    kicker: "Chrome 插件 · 全网页通用 + 7 大 AI 站 · 定价核实",
     titleLead: "输入框旁，",
     titleRest: "Token 和费用一目了然。",
-    lede: "在 ChatGPT、Claude、Gemini、Grok、DeepSeek、Perplexity、Poe 输入框旁实时显示 Token、上下文进度与费用，还能一键精简提示词。",
-    download: "下载 Chrome & Edge 插件 (v1.0.0)",
+    lede: "装好后在任意网页打字都会自动悬浮显示实时 Token 与预估费用，随时一键收起或开关；在 7 大 AI 网站更提供上下文进度条、多模型比价与一键精简。",
+    download: "一键安装到 Chrome（免费）",
     try: "在线试算",
-    points: ["100% 本地计算，零数据上传", "OpenAI 精确计数 · Claude / Gemini 估算", "一键精简，省下的 Token 和费用马上可见"],
+    points: ["全网页打字自动算 + 7 大 AI 网站增强", "100% 本地计算 · 装完免登录即用", "自动跳过密码 / 银行卡 / 验证码框"],
     stage: "插件示意",
     sample: "帮我把发布说明写短，并保留日期 2026-12-18。",
     chars: "字",
@@ -510,14 +517,15 @@ const zh: Copy = {
     unpublished: "长上下文价未公布",
   },
   install: {
-    kicker: "大约一分钟",
-    title: "三步加载已解压的扩展。",
+    kicker: "大约 10 秒",
+    title: "一键把 Token Counter 添加到 Chrome。",
     steps: [
-      { title: "下载并解压 ZIP", body: "下载安装包后解压。请选择里面直接包含 manifest.json 的那个文件夹。" },
-      { title: "打开扩展管理页，开启「开发者模式」", body: "Chrome 打开 chrome://extensions。Edge 打开 edge://extensions。右上角打开开发者模式。" },
-      { title: "点击「加载已解压的扩展程序」", body: "选中解压后的目录。地址栏回到 ChatGPT、Claude、Gemini 或 Grok，输入框旁就会出现胶囊。" },
+      { title: "点击「Add to Chrome」", body: "本页任意安装按钮都会打开 Chrome 网上应用店里的 Token Counter 官方页面，点击「添加至 Chrome」。" },
+      { title: "确认安装", body: "Chrome 弹出确认框时点击「添加扩展程序」。不用下载 ZIP，也不用开开发者模式。" },
+      { title: "打开任意网页直接打字", body: "无需登录，在任何网页输入框打字即自动计算 Token 与费用；在 7 大 AI 网站自动启用完整面板。随时可通过插件弹窗或 Alt+Shift+T 一键开关。" },
     ],
-    store: "Chrome 网上应用店和 Edge 加载项的一键安装即将上线。当前请用开发者模式加载。",
+    store: "从 Chrome 网上应用店安装，之后会自动更新。用 Edge 或想手动安装？",
+    zipFallback: "下载 ZIP 安装包（开发者用）",
   },
   pricing: {
     kicker: "核实日期",
@@ -529,6 +537,9 @@ const zh: Copy = {
     caption: "核实价格",
     headers: ["模型", "API ID", "输入", "输出", "上下文", "说明", "来源"],
     official: "官方文档",
+    showAllBtn: (count) => `展开全部 ${count} 个模型`,
+    showLessBtn: "收起至常用模型",
+    footnote: "表格默认显示标准短上下文 API 单价（每百万 tokens）；当输入超过模型阈值时，整次请求按长上下文档位计价。",
   },
   feedback: {
     kicker: "反馈",

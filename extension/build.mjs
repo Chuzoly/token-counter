@@ -111,4 +111,25 @@ await build({
   },
 });
 
+await build({
+  configFile: false,
+  root,
+  resolve: { alias },
+  publicDir: false,
+  build: {
+    emptyOutDir: false,
+    outDir,
+    rollupOptions: {
+      input: path.join(root, "src/floating/floating.ts"),
+      output: {
+        format: "iife",
+        name: "TokenCounterFloating",
+        entryFileNames: "floating.js",
+        inlineDynamicImports: true,
+        extend: true,
+      },
+    },
+  },
+});
+
 console.log("extension built");

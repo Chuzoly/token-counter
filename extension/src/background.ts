@@ -1,3 +1,6 @@
+import { TOGGLE_COMMAND, applyShortcutToggle, hostFromUrl } from "./floating/logic";
+import { loadFloatingSettings, saveFloatingSettings } from "./floating/storage";
+import { matchSite } from "./sites";
 import { buildDeepSimplifyRequest, normalizeAiTrimMode, parseDeepSimplifyResponse, type AiTrimMode } from "@token-counter/core/ai";
 import {
   API_ORIGIN,
@@ -29,6 +32,8 @@ import {
   saveRemotePricingCache,
   recordLocalUsage,
   saveTrimQuota,
+  loadSettings,
+  SETTINGS_KEY,
 } from "./storage";
 import { VERIFIED_ON, applyRemotePricing, validateRemotePricing } from "@token-counter/core/pricing";
 
@@ -670,3 +675,56 @@ async function handleSimplify(text: string): Promise<string> {
 }
 
 void AI_KEY;
+
+// ---- v1.2 all-site floating counter: shortcut + injection into already-open tabs ----
+
+async function toggleFloatingForTab(tab?: chrome.tabs.Tab): Promise<void> {
+  let target = tab;
+  if (!target?.url) {
+    const [active] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+    target = active ?? target;
+  }
+  const hostname = hostFromUrl(target?.url);
+  if (!hostname) return;
+  const site = matchSite(hostname);
+  const [floating, siteSettings] = await Promise.all([loadFloatingSettings(), loadSettings()]);
+  const siteEnabled = site ? siteSettings.enabled[site.id] : true;
+  const result = applyShortcutToggle(floating, hostname, siteEnabled);
+  await saveFloatingSettings(result.settings);
+  if (site && result.siteEnabled !== siteEnabled) {
+    await chrome.storage.sync.set({
+      [SETTINGS_KEY]: { ...siteSettings, enabled: { ...siteSettings.enabled, [site.id]: result.siteEnabled } },
+    });
+  }
+}
+
+chrome.commands?.onCommand.addListener((command, tab) => {
+  if (command !== TOGGLE_COMMAND) return;
+  void toggleFloatingForTab(tab).catch(() => undefined);
+});
+
+/** Content scripts only auto-inject on navigation; push them into tabs that are already open. */
+async function injectFloatingIntoOpenTabs(): Promise<void> {
+  let tabs: chrome.tabs.Tab[] = [];
+  try {
+    tabs = await chrome.tabs.query({ url: ["http://*/*", "https://*/*"] });
+  } catch {
+    return;
+  }
+  for (const tab of tabs) {
+    if (typeof tab.id !== "number") continue;
+    const hostname = hostFromUrl(tab.url);
+    if (!hostname) continue;
+    const files = [matchSite(hostname) ? "content.js" : "floating.js"];
+    if (hostname === "tokencounter.chuzoly.com") files.push("sync.js");
+    try {
+      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files });
+    } catch {
+      /* restricted or discarded tab */
+    }
+  }
+}
+
+chrome.runtime.onInstalled?.addListener(() => {
+  void injectFloatingIntoOpenTabs();
+});

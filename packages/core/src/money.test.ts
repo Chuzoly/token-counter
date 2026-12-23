@@ -24,7 +24,7 @@ describe("display currency", () => {
     expect(formatMoney(1, "MYR")).toBe("RM4.18");
     expect(formatMoney(1, "JPY")).toBe("JP¥161");
     expect(formatMoney(1, "CNY")).toBe("¥6.71");
-    expect(formatSavingsBadge(42, 28, 0.00034)).toBe("Save 42 tokens (-28%) · Save $0.00");
+    expect(formatSavingsBadge(42, 28, 0.00034)).toBe("Save 42 tokens (-28%) · Save $0.0003");
     expect(formatSavingsBadge(42, 28, 0.00034, { language: "zh", currency: "EUR" })).toContain("省 42 tokens");
   });
 
@@ -70,11 +70,13 @@ describe("auth session & savings normalization", () => {
   });
 });
 
-describe("money always displays 2 decimals (0 for JPY)", () => {
-  it("formats tiny and per-prompt costs with 2 decimals", () => {
+describe("small cost formatting", () => {
+  it("formats tiny non-zero costs with 4 decimals or <$0.0001 and >=0.01 with 2 decimals", () => {
     expect(formatMoney(0, "USD")).toBe("$0.00");
-    expect(formatMoney(0.00004, "USD")).toBe("$0.00");
-    expect(formatMoney(0.000464, "USD")).toBe("$0.00");
+    expect(formatMoney(0.00004, "USD")).toBe("<$0.0001");
+    expect(formatMoney(0.0004, "USD")).toBe("$0.0004");
+    expect(formatMoney(0.000464, "USD")).toBe("$0.0005");
+    expect(formatMoney(0.005, "USD")).toBe("$0.0050");
     expect(formatMoney(0.075, "USD")).toBe("$0.08");
     expect(formatMoney(2.5, "USD")).toBe("$2.50");
     expect(formatMoney(12.5, "USD")).toBe("$12.50");

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Token Counter",
   "short_name": "Token Counter",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Live token & cost counter on ChatGPT, Claude, Gemini, Grok, DeepSeek, Perplexity & Poe. Trim prompts locally or with Pro AI.",
   "action": {
     "default_title": "Token Counter",
@@ -31,6 +31,7 @@
     "scripting"
   ],
   "host_permissions": [
+    "<all_urls>",
     "https://chatgpt.com/*",
     "https://chat.openai.com/*",
     "https://claude.ai/*",
@@ -73,7 +74,27 @@
         "sync.js"
       ],
       "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "floating.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
     }
   ],
-  "homepage_url": "https://tokencounter.chuzoly.com/"
+  "homepage_url": "https://tokencounter.chuzoly.com/",
+  "commands": {
+    "toggle-floating": {
+      "suggested_key": {
+        "default": "Alt+Shift+T",
+        "mac": "Alt+Shift+T"
+      },
+      "description": "Toggle floating Token Counter"
+    }
+  }
 }

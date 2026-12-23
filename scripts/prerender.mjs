@@ -74,7 +74,7 @@ try {
 
   // 1. Prerender homepage
   const homeHtml = mod.render("/");
-  if (!homeHtml.includes("Download for Chrome &amp; Edge (v1.0.0)") && !homeHtml.includes("Download for Chrome & Edge (v1.0.0)")) {
+  if (!homeHtml.includes("Add to Chrome — Free") && !homeHtml.includes("Add to Chrome &mdash; Free")) {
     throw new Error("prerender missed the download button");
   }
   if (!homeHtml.includes('id="preferences"')) throw new Error("prerender missed preferences");

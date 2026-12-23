@@ -4,7 +4,9 @@ import { PROVIDER_LABELS, VERIFIED_ON, getModel, getPricingUpdatedAt, type Provi
 import "../popup/popup.css";
 import { FREE_MONTHLY_TRIM_LIMIT, PRICING_PAGE, getQuotaStatus, type QuotaStatus } from "@token-counter/core/quota";
 import { DEFAULT_THRESHOLD_SETTINGS, formatUsageCsv, summarizeUsage, type ThresholdSettings, type UsageStore } from "@token-counter/core/usage";
-import { SITES } from "../sites";
+import { SITES, matchSite } from "../sites";
+import { FLOATING_KEY, hostFromUrl, isSiteDisabled, normalizeFloatingSettings, setGlobalEnabled, setSiteEnabled, type FloatingSettings } from "../floating/logic";
+import { loadFloatingSettings, updateFloatingSettings } from "../floating/storage";
 import { PREFS_PAGE, uiCopy } from "../ui-copy";
 import {
   AI_KEY,
@@ -32,6 +34,15 @@ import {
 
 const app = document.querySelector<HTMLElement>("#app")!;
 
+const FLOATING_POPULAR_MODELS = [
+  "gpt-6.3-astra",
+  "claude-fable-5-2",
+  "gemini-4-carbon",
+  "gpt-5.4-mini",
+  "claude-sonnet-5-5",
+  "gpt-4o-mini",
+] as const;
+
 function esc(value: string): string {
   return value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 }
@@ -56,20 +67,30 @@ function modelOptions(siteId: (typeof SITES)[number]["id"], selected: string): s
     .join("");
 }
 
+function floatingModelOptions(selected: string): string {
+  const opts = FLOATING_POPULAR_MODELS.map((id) => getModel(id)).filter((m): m is NonNullable<typeof m> => Boolean(m));
+  if (!opts.some((m) => m.id === selected)) {
+    const current = getModel(selected);
+    if (current) opts.unshift(current);
+  }
+  return opts.map((m) => option(m.id, `${m.name} (${PROVIDER_LABELS[m.provider]})`, selected)).join("");
+}
+
 function authCopy(lang: Language) {
   if (lang === "zh") {
     return {
-      gateTitle: "验证邮箱以启用 Token Counter",
-      gateNote: "输入邮箱获取 6 位验证码。我们将每月自动发送一次省钱报告，汇总你省下的 token 与费用。",
+      optBadge: "可选",
+      optTitle: "登录邮箱 · 解锁 AI 精简与 Pro 同步",
+      optNote: "本地 Token 与费用计数已立即可用。登录邮箱可免费领每月 6 次 AI 精简、同步 Pro 会员并接收月度省钱报告。",
       emailPh: "you@example.com",
       sendCode: "发送验证码",
       sending: "发送中…",
       codePh: "6 位验证码",
-      verifyBtn: "验证并启用",
+      verifyBtn: "验证登录",
       verifying: "验证中…",
       changeEmail: "更换邮箱",
       codeSent: "验证码已发送，请查收邮箱（10 分钟内有效）。",
-      privacy: "仅同步节省的 token 与费用数字，从不上传任何提示词原文。",
+      privacy: "仅同步节省统计，从不上传任何提示词原文。",
       monthSaved: "本月已省",
       totalSaved: "累计总节省",
       trimsUnit: "次精简",
@@ -85,13 +106,14 @@ function authCopy(lang: Language) {
     };
   }
   return {
-    gateTitle: "Verify your email to activate Token Counter",
-    gateNote: "Enter your email for a 6-digit code. We'll send a monthly summary of the tokens and money you saved.",
+    optBadge: "Optional",
+    optTitle: "Sign in for 6 free AI trims/month & Pro sync",
+    optNote: "Local counting works everywhere with zero login. Sign in optionally for 6 free AI trims/month, Pro sync, and monthly savings summaries.",
     emailPh: "you@example.com",
-    sendCode: "Send verification code",
+    sendCode: "Send code",
     sending: "Sending…",
     codePh: "6-digit code",
-    verifyBtn: "Verify & Activate",
+    verifyBtn: "Verify & Sign in",
     verifying: "Verifying…",
     changeEmail: "Change email",
     codeSent: "Code sent! Check your inbox (valid for 10 minutes).",
@@ -135,6 +157,101 @@ let currentAuth: AuthSession | null = null;
 let currentQuota: QuotaStatus = getQuotaStatus("free", null);
 let currentThreshold: ThresholdSettings = { ...DEFAULT_THRESHOLD_SETTINGS };
 let currentUsage: UsageStore = { days: {} };
+let currentFloating: FloatingSettings = normalizeFloatingSettings(undefined);
+/** Hostname of the active tab, or null on pages where extensions cannot run. */
+let currentTabHost: string | null = null;
+
+function floatingControlsHtml(): string {
+  const zh = currentPrefs.language === "zh";
+  const host = currentTabHost;
+  const site = host ? matchSite(host) : null;
+  const siteOn = host ? !isSiteDisabled(currentFloating, host) && (!site || currentSettings.enabled[site.id]) : false;
+  const globalOn = currentFloating.globalEnabled;
+  const stateText = (on: boolean) => (on ? (zh ? "开" : "On") : (zh ? "关" : "Off"));
+  const status = !host
+    ? (zh ? "此页面无法运行插件" : "Not available on this page")
+    : !globalOn
+      ? (zh ? "已全局关闭 · 按 Alt+Shift+T 可重新打开" : "Off everywhere · press Alt+Shift+T to turn back on")
+      : !siteOn
+        ? (zh ? "已在此网站关闭 · 按 Alt+Shift+T 可重新打开" : "Hidden on this site · press Alt+Shift+T to turn back on")
+        : currentFloating.collapsed
+          ? (zh ? "已收起到屏幕边缘" : "Collapsed to the screen edge")
+          : (zh ? "打字时自动计算 Token 和费用" : "Counts tokens & cost automatically as you type");
+  return `
+      <section class="float-controls" id="float-controls">
+        <label class="switch-row">
+          <span class="switch-text"><strong>${zh ? "悬浮 Token 计数" : "Global Floating Counter"}</strong><small>${zh ? "所有网站" : "All websites"}</small></span>
+          <span class="switch-state ${globalOn ? "on" : ""}">${stateText(globalOn)}</span>
+          <input type="checkbox" role="switch" id="float-global" ${globalOn ? "checked" : ""} />
+          <span class="switch" aria-hidden="true"></span>
+        </label>
+        <label class="switch-row ${host ? "" : "disabled"}">
+          <span class="switch-text"><strong>${zh ? "当前网站" : "Current Website"}</strong><small class="host">${esc(host ?? "—")}</small></span>
+          <span class="switch-state ${siteOn && globalOn ? "on" : ""}">${stateText(siteOn)}</span>
+          <input type="checkbox" role="switch" id="float-site" ${siteOn ? "checked" : ""} ${host ? "" : "disabled"} />
+          <span class="switch" aria-hidden="true"></span>
+        </label>
+        <div class="float-model-row">
+          <label for="float-model">${zh ? "悬浮胶囊计费模型" : "Floating pill model"}</label>
+          <select id="float-model">${floatingModelOptions(currentFloating.model)}</select>
+        </div>
+        <p class="note float-status">${status}${currentFloating.collapsed && host ? ` · <button type="button" class="linklike" id="float-expand">${zh ? "展开" : "Expand"}</button>` : ""}</p>
+        <p class="note">${zh ? "快捷键 Alt+Shift+T（Mac：Option+Shift+T）开关当前网站" : "Shortcut Alt+Shift+T (Mac: Option+Shift+T) toggles this site"}</p>
+      </section>`;
+}
+
+function bindFloatingControls() {
+  const globalInput = app.querySelector<HTMLInputElement>("#float-global");
+  globalInput?.addEventListener("change", () => {
+    const on = globalInput.checked;
+    void updateFloatingSettings((current) => setGlobalEnabled(on ? { ...current, collapsed: false } : current, on)).then((next) => {
+      currentFloating = next;
+      renderAll();
+    });
+  });
+  const siteInput = app.querySelector<HTMLInputElement>("#float-site");
+  siteInput?.addEventListener("change", () => {
+    const host = currentTabHost;
+    if (!host) return;
+    const on = siteInput.checked;
+    const site = matchSite(host);
+    void updateFloatingSettings((current) => {
+      const next = setSiteEnabled(current, host, on);
+      return on ? { ...next, globalEnabled: true, collapsed: false } : next;
+    }).then(async (next) => {
+      currentFloating = next;
+      if (site && currentSettings.enabled[site.id] !== on) {
+        currentSettings = { ...currentSettings, enabled: { ...currentSettings.enabled, [site.id]: on } };
+        await saveSettings(currentSettings);
+      }
+      renderAll();
+    });
+  });
+  const floatModelSelect = app.querySelector<HTMLSelectElement>("#float-model");
+  floatModelSelect?.addEventListener("change", () => {
+    const model = floatModelSelect.value;
+    void updateFloatingSettings((current) => ({ ...current, model })).then((next) => {
+      currentFloating = next;
+      renderAll();
+    });
+  });
+  app.querySelector<HTMLButtonElement>("#float-expand")?.addEventListener("click", () => {
+    void updateFloatingSettings((current) => ({ ...current, collapsed: false })).then((next) => {
+      currentFloating = next;
+      renderAll();
+    });
+  });
+}
+
+async function detectActiveTabHost(): Promise<string | null> {
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+    return hostFromUrl(tab?.url);
+  } catch {
+    return null;
+  }
+}
+
 let statsRange: 7 | 30 = 7;
 let thresholdStatus = "";
 let aiStatus = "";
@@ -143,172 +260,25 @@ let previewError = false;
 let previewBusy = false;
 let authUi: AuthUiState = { step: "email", email: "", busy: false, message: "", isError: false };
 
-function renderGate() {
-  const copy = uiCopy(currentPrefs.language);
-  const ac = authCopy(currentPrefs.language);
-  app.innerHTML = `
-    <main>
-      <header>
-        <img src="./icons/icon128.png" width="36" height="36" alt="" />
-        <div>
-          <h1>Token Counter</h1>
-          <p>${copy.pricingSynced(getPricingUpdatedAt())}</p>
-        </div>
-      </header>
-      <section>
-        <h2>${ac.gateTitle}</h2>
-        <p class="note" style="margin-bottom:10px">${ac.gateNote}</p>
-        <div class="auth-form">
-          ${authUi.step === "email"
-            ? `<input id="auth-email" type="email" autocomplete="email" placeholder="${ac.emailPh}" value="${esc(authUi.email)}" ${authUi.busy ? "disabled" : ""} />
-               <button id="auth-send" type="button" ${authUi.busy ? "disabled" : ""}>${authUi.busy ? ac.sending : ac.sendCode}</button>`
-            : `<p class="note"><strong>${esc(authUi.email)}</strong></p>
-               <input id="auth-code" class="code-input" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000" ${authUi.busy ? "disabled" : ""} />
-               <div class="auth-actions">
-                 <button id="auth-verify" type="button" ${authUi.busy ? "disabled" : ""}>${authUi.busy ? ac.verifying : ac.verifyBtn}</button>
-                 <button id="auth-back" class="ghost" type="button" ${authUi.busy ? "disabled" : ""}>${ac.changeEmail}</button>
-               </div>`
-          }
-          ${authUi.message ? `<p class="auth-msg ${authUi.isError ? "err" : "ok"}">${esc(authUi.message)}</p>` : ""}
-        </div>
-        <p class="note">${ac.privacy}</p>
-      </section>
-      <section class="stats-card" id="usage-stats">
-        <div class="stats-head">
-          <h2>${currentPrefs.language === "zh" ? "使用与消费统计（本地）" : "Usage & Spend Stats (Local)"}</h2>
-          <div class="stats-tabs">
-            <button class="tab-btn ${statsRange === 7 ? "active" : ""}" data-range="7" type="button">7D</button>
-            <button class="tab-btn ${statsRange === 30 ? "active" : ""}" data-range="30" type="button">${currentQuota.isPro ? "30D" : "🔒 30D"}</button>
-          </div>
-        </div>
-        ${(() => {
-          const zh = currentPrefs.language === "zh";
-          const activeDays = currentQuota.isPro ? statsRange : 7;
-          const summary = summarizeUsage(currentUsage, activeDays);
-          const maxTokens = Math.max(1, ...summary.daily.map((d) => d.tokens));
-          const chartPoints = activeDays === 7 ? summary.daily : summary.daily.slice(-14);
-          const bars = chartPoints
-            .map((pt) => {
-              const h = pt.tokens > 0 ? Math.max(8, Math.round((pt.tokens / maxTokens) * 100)) : 3;
-              return `<div class="bar-col" title="${pt.date}: ${formatTokens(pt.tokens)} tokens · ${formatMoney(pt.usd, currentPrefs.currency)}"><div class="bar-fill ${pt.tokens > 0 ? "has" : ""}" style="height:${h}%"></div><span>${pt.date.slice(8)}</span></div>`;
-            })
-            .join("");
-          const modelRows = currentQuota.isPro && summary.byModel.length > 0
-            ? `<div class="model-breakdown"><h3>${zh ? "按模型消费分布" : "Spend by Model"}</h3>${summary.byModel
-                .slice(0, 6)
-                .map((row) => `<div class="mb-row"><span>${esc(getModel(row.modelId)?.name ?? row.modelId)}</span><b>${formatTokens(row.tokens)} tok · ${formatMoney(row.usd, currentPrefs.currency)}</b></div>`)
-                .join("")}</div>`
-            : "";
-          const proLock = !currentQuota.isPro
-            ? `<div class="pro-lock-card"><span>${zh ? "Pro 解锁 30 天趋势、按模型分布与 CSV 导出" : "Unlock 30-day trend, per-model breakdown & CSV export with Pro"}</span><a class="upgrade-link" href="${PRICING_PAGE}" target="_blank" rel="noopener">${zh ? "升级 Pro ↗" : "Upgrade ↗"}</a></div>`
-            : `<div class="stats-export-row"><button id="export-usage-csv" class="ghost sm" type="button">${zh ? "导出 CSV" : "Export CSV"}</button></div>`;
-          return `
-            <div class="usage-kpis">
-              <div class="kpi"><span>${zh ? "输入 Tokens" : "Tokens"}</span><b>${formatTokens(summary.totalTokens)}</b></div>
-              <div class="kpi"><span>${zh ? "估算开销" : "Est. Spend"}</span><b>${formatMoney(summary.totalUsd, currentPrefs.currency)}</b></div>
-              <div class="kpi"><span>${zh ? "精简已省" : "Trim Saved"}</span><b>${formatTokens(summary.totalTokensSaved)}</b></div>
-            </div>
-            <div class="mini-chart" aria-label="Daily token usage">${bars}</div>
-            ${modelRows}
-            ${proLock}
-          `;
-        })()}
-      </section>
-      <section class="threshold-card" id="threshold-card">
-        <h2>${currentPrefs.language === "zh" ? "单条输入 Token 阈值预警" : "Single-Prompt Token Alert"}</h2>
-        <div class="threshold-row">
-          <label class="toggle"><input id="threshold-enabled" type="checkbox" ${currentThreshold.enabled ? "checked" : ""} /> ${currentPrefs.language === "zh" ? "超出阈值时胶囊变色提醒" : "Highlight pill when input exceeds"}</label>
-          <div class="threshold-input-row">
-            <input id="threshold-value" type="number" min="100" max="1000000" step="100" value="${currentThreshold.threshold}" />
-            <span>tokens</span>
-            <button id="save-threshold" class="sm" type="button">${currentPrefs.language === "zh" ? "保存" : "Save"}</button>
-          </div>
-          ${thresholdStatus ? `<p class="note">${esc(thresholdStatus)}</p>` : ""}
-        </div>
-      </section>
-      <section class="prefs">
-        <p class="note">${copy.prefsLine(currentPrefs.currency)}</p>
-        <a class="prefs-link" href="${PREFS_PAGE}" target="_blank" rel="noreferrer">${copy.changePrefs}</a>
-      </section>
-    </main>
-  `;
-
-  if (authUi.step === "email") {
-    const emailInput = app.querySelector<HTMLInputElement>("#auth-email")!;
-    const sendBtn = app.querySelector<HTMLButtonElement>("#auth-send")!;
-    const submitEmail = () => {
-      const email = emailInput.value.trim();
-      authUi = { ...authUi, email, busy: true, message: "", isError: false };
-      renderAll();
-      chrome.runtime.sendMessage({ type: "auth-request-code", email }, (res) => {
-        if (chrome.runtime.lastError || !res?.ok) {
-          authUi = { ...authUi, busy: false, message: errorText(res?.error, currentPrefs.language), isError: true };
-          renderAll();
-          return;
-        }
-        authUi = { step: "code", email, busy: false, message: ac.codeSent, isError: false };
-        renderAll();
-      });
-    };
-    sendBtn.addEventListener("click", submitEmail);
-    emailInput.addEventListener("keydown", (e) => { if (e.key === "Enter") submitEmail(); });
-  } else {
-    const codeInput = app.querySelector<HTMLInputElement>("#auth-code")!;
-    const verifyBtn = app.querySelector<HTMLButtonElement>("#auth-verify")!;
-    const backBtn = app.querySelector<HTMLButtonElement>("#auth-back")!;
-    codeInput.focus();
-    const submitCode = () => {
-      const code = codeInput.value.trim();
-      authUi = { ...authUi, busy: true, message: "", isError: false };
-      renderAll();
-      chrome.runtime.sendMessage({ type: "auth-verify-code", email: authUi.email, code }, (res) => {
-        if (chrome.runtime.lastError || !res?.ok || !res.session) {
-          authUi = { ...authUi, busy: false, message: errorText(res?.error, currentPrefs.language), isError: true };
-          renderAll();
-          return;
-        }
-        currentAuth = res.session as AuthSession;
-        authUi = { step: "email", email: "", busy: false, message: "", isError: false };
-        renderAll();
-      });
-    };
-    verifyBtn.addEventListener("click", submitCode);
-    codeInput.addEventListener("keydown", (e) => { if (e.key === "Enter") submitCode(); });
-    backBtn.addEventListener("click", () => {
-      authUi = { step: "email", email: authUi.email, busy: false, message: "", isError: false };
-      renderAll();
-    });
-  }
-}
-
-function renderDashboard() {
+function accountSectionHtml(): string {
   const copy = uiCopy(currentPrefs.language);
   const ac = authCopy(currentPrefs.language);
   const money = (usd: number) => formatMoney(usd, currentPrefs.currency);
-  const savings = currentAuth?.savings ?? {
-    monthKey: "",
-    monthTokens: 0,
-    monthUsd: 0,
-    monthTrims: 0,
-    totalTokens: 0,
-    totalUsd: 0,
-    totalTrims: 0,
-  };
-  const overrides = Object.entries(currentSettings.overrides).filter(([, price]) => price.inputPerMillion != null || price.outputPerMillion != null);
 
-  app.innerHTML = `
-    <main>
-      <header>
-        <img src="./icons/icon128.png" width="36" height="36" alt="" />
-        <div>
-          <h1>Token Counter</h1>
-          <p>${copy.verified} ${VERIFIED_ON}</p>
-          <span class="badge">${copy.localBadge}</span>
-        </div>
-      </header>
+  if (currentAuth) {
+    const savings = currentAuth.savings ?? {
+      monthKey: "",
+      monthTokens: 0,
+      monthUsd: 0,
+      monthTrims: 0,
+      totalTokens: 0,
+      totalUsd: 0,
+      totalTrims: 0,
+    };
+    return `
       <section class="savings-card" id="savings-card">
         <div class="savings-head">
-          <span class="user-pill" title="${esc(currentAuth!.email)}"><span class="user-dot"></span>${esc(currentAuth!.email)}</span>
+          <span class="user-pill" title="${esc(currentAuth.email)}"><span class="user-dot"></span>${esc(currentAuth.email)}</span>
           <button id="auth-signout" class="ghost sm" type="button">${ac.signOut}</button>
         </div>
         <div class="plan-bar ${currentQuota.isPro ? "pro" : ""}" id="plan-bar">
@@ -331,6 +301,106 @@ function renderDashboard() {
           <button id="send-preview" class="ghost sm" type="button" ${previewBusy ? "disabled" : ""}>${previewBusy ? ac.sendingPreview : ac.sendPreview}</button>
           <a class="feedback-link" id="send-feedback" href="https://tokencounter.chuzoly.com/#feedback" target="_blank" rel="noopener">${currentPrefs.language === "zh" ? "发送反馈 ↗" : "Send feedback ↗"}</a>
           ${previewStatus ? `<span class="auth-msg ${previewError ? "err" : "ok"}">${esc(previewStatus)}</span>` : ""}
+        </div>
+      </section>`;
+  }
+
+  return `
+    <section class="optional-auth-card" id="optional-auth">
+      <div class="opt-head">
+        <span class="opt-badge">${ac.optBadge}</span>
+        <h2>${ac.optTitle}</h2>
+      </div>
+      <p class="note" style="margin-bottom:8px">${ac.optNote}</p>
+      <div class="auth-form">
+        ${authUi.step === "email"
+          ? `<div class="auth-inline">
+               <input id="auth-email" type="email" autocomplete="email" placeholder="${ac.emailPh}" value="${esc(authUi.email)}" ${authUi.busy ? "disabled" : ""} />
+               <button id="auth-send" type="button" ${authUi.busy ? "disabled" : ""}>${authUi.busy ? ac.sending : ac.sendCode}</button>
+             </div>`
+          : `<p class="note"><strong>${esc(authUi.email)}</strong></p>
+             <input id="auth-code" class="code-input" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000" ${authUi.busy ? "disabled" : ""} />
+             <div class="auth-actions">
+               <button id="auth-verify" type="button" ${authUi.busy ? "disabled" : ""}>${authUi.busy ? ac.verifying : ac.verifyBtn}</button>
+               <button id="auth-back" class="ghost" type="button" ${authUi.busy ? "disabled" : ""}>${ac.changeEmail}</button>
+             </div>`
+        }
+        ${authUi.message ? `<p class="auth-msg ${authUi.isError ? "err" : "ok"}">${esc(authUi.message)}</p>` : ""}
+      </div>
+      <p class="note" style="margin-top:6px">${ac.privacy}</p>
+    </section>`;
+}
+
+function usageStatsHtml(): string {
+  const zh = currentPrefs.language === "zh";
+  const activeDays = currentQuota.isPro ? statsRange : 7;
+  const summary = summarizeUsage(currentUsage, activeDays);
+  const maxTokens = Math.max(1, ...summary.daily.map((d) => d.tokens));
+  const chartPoints = activeDays === 7 ? summary.daily : summary.daily.slice(-14);
+  const bars = chartPoints
+    .map((pt) => {
+      const h = pt.tokens > 0 ? Math.max(8, Math.round((pt.tokens / maxTokens) * 100)) : 3;
+      return `<div class="bar-col" title="${pt.date}: ${formatTokens(pt.tokens)} tokens · ${formatMoney(pt.usd, currentPrefs.currency)}"><div class="bar-fill ${pt.tokens > 0 ? "has" : ""}" style="height:${h}%"></div><span>${pt.date.slice(8)}</span></div>`;
+    })
+    .join("");
+  const modelRows = currentQuota.isPro && summary.byModel.length > 0
+    ? `<div class="model-breakdown"><h3>${zh ? "按模型消费分布" : "Spend by Model"}</h3>${summary.byModel
+        .slice(0, 6)
+        .map((row) => `<div class="mb-row"><span>${esc(getModel(row.modelId)?.name ?? row.modelId)}</span><b>${formatTokens(row.tokens)} tok · ${formatMoney(row.usd, currentPrefs.currency)}</b></div>`)
+        .join("")}</div>`
+    : "";
+  const proLock = !currentQuota.isPro
+    ? `<div class="pro-lock-card"><span>${zh ? "Pro 解锁 30 天趋势、按模型分布与 CSV 导出" : "Unlock 30-day trend, per-model breakdown & CSV export with Pro"}</span><a class="upgrade-link" href="${PRICING_PAGE}" target="_blank" rel="noopener">${zh ? "升级 Pro ↗" : "Upgrade ↗"}</a></div>`
+    : `<div class="stats-export-row"><button id="export-usage-csv" class="ghost sm" type="button">${zh ? "导出 CSV" : "Export CSV"}</button></div>`;
+  return `
+      <section class="stats-card" id="usage-stats">
+        <div class="stats-head">
+          <h2>${zh ? "使用与消费统计（本地）" : "Usage & Spend Stats (Local)"}</h2>
+          <div class="stats-tabs">
+            <button class="tab-btn ${statsRange === 7 ? "active" : ""}" data-range="7" type="button">7D</button>
+            <button class="tab-btn ${statsRange === 30 ? "active" : ""}" data-range="30" type="button">${currentQuota.isPro ? "30D" : "🔒 30D"}</button>
+          </div>
+        </div>
+        <div class="usage-kpis">
+          <div class="kpi"><span>${zh ? "输入 Tokens" : "Tokens"}</span><b>${formatTokens(summary.totalTokens)}</b></div>
+          <div class="kpi"><span>${zh ? "估算开销" : "Est. Spend"}</span><b>${formatMoney(summary.totalUsd, currentPrefs.currency)}</b></div>
+          <div class="kpi"><span>${zh ? "精简已省" : "Trim Saved"}</span><b>${formatTokens(summary.totalTokensSaved)}</b></div>
+        </div>
+        <div class="mini-chart" aria-label="Daily token usage">${bars}</div>
+        ${modelRows}
+        ${proLock}
+      </section>`;
+}
+
+function renderDashboard() {
+  const copy = uiCopy(currentPrefs.language);
+  const ac = authCopy(currentPrefs.language);
+  const money = (usd: number) => formatMoney(usd, currentPrefs.currency);
+  const overrides = Object.entries(currentSettings.overrides).filter(([, price]) => price.inputPerMillion != null || price.outputPerMillion != null);
+
+  app.innerHTML = `
+    <main>
+      <header>
+        <img src="./icons/icon128.png" width="36" height="36" alt="" />
+        <div>
+          <h1>Token Counter</h1>
+          <p>${copy.pricingSynced(getPricingUpdatedAt())}</p>
+          <span class="badge">${copy.localBadge}</span>
+        </div>
+      </header>
+      ${floatingControlsHtml()}
+      ${accountSectionHtml()}
+      ${usageStatsHtml()}
+      <section class="threshold-card" id="threshold-card">
+        <h2>${currentPrefs.language === "zh" ? "单条输入 Token 阈值预警" : "Single-Prompt Token Alert"}</h2>
+        <div class="threshold-row">
+          <label class="toggle"><input id="threshold-enabled" type="checkbox" ${currentThreshold.enabled ? "checked" : ""} /> ${currentPrefs.language === "zh" ? "超出阈值时胶囊变色提醒" : "Highlight pill when input exceeds"}</label>
+          <div class="threshold-input-row">
+            <input id="threshold-value" type="number" min="100" max="1000000" step="100" value="${currentThreshold.threshold}" />
+            <span>tokens</span>
+            <button id="save-threshold" class="sm" type="button">${currentPrefs.language === "zh" ? "保存" : "Save"}</button>
+          </div>
+          ${thresholdStatus ? `<p class="note">${esc(thresholdStatus)}</p>` : ""}
         </div>
       </section>
       <section class="prefs">
@@ -386,32 +456,80 @@ function renderDashboard() {
     </main>
   `;
 
-  app.querySelector("#auth-signout")!.addEventListener("click", () => {
-    chrome.runtime.sendMessage({ type: "auth-sign-out" }, () => {
-      currentAuth = null;
+  if (currentAuth) {
+    app.querySelector("#auth-signout")?.addEventListener("click", () => {
+      chrome.runtime.sendMessage({ type: "auth-sign-out" }, () => {
+        currentAuth = null;
+        previewStatus = "";
+        renderAll();
+      });
+    });
+
+    app.querySelector("#send-preview")?.addEventListener("click", () => {
+      previewBusy = true;
       previewStatus = "";
+      previewError = false;
+      renderAll();
+      chrome.runtime.sendMessage({ type: "reports-send-preview" }, (res) => {
+        previewBusy = false;
+        if (chrome.runtime.lastError || !res?.ok) {
+          previewError = true;
+          previewStatus = errorText(res?.error, currentPrefs.language);
+        } else {
+          previewError = false;
+          previewStatus = ac.previewSent;
+        }
+        renderAll();
+      });
+    });
+  } else if (authUi.step === "email") {
+    const emailInput = app.querySelector<HTMLInputElement>("#auth-email");
+    const sendBtn = app.querySelector<HTMLButtonElement>("#auth-send");
+    const submitEmail = () => {
+      if (!emailInput) return;
+      const email = emailInput.value.trim();
+      authUi = { ...authUi, email, busy: true, message: "", isError: false };
+      renderAll();
+      chrome.runtime.sendMessage({ type: "auth-request-code", email }, (res) => {
+        if (chrome.runtime.lastError || !res?.ok) {
+          authUi = { ...authUi, busy: false, message: errorText(res?.error, currentPrefs.language), isError: true };
+          renderAll();
+          return;
+        }
+        authUi = { step: "code", email, busy: false, message: ac.codeSent, isError: false };
+        renderAll();
+      });
+    };
+    sendBtn?.addEventListener("click", submitEmail);
+    emailInput?.addEventListener("keydown", (e) => { if (e.key === "Enter") submitEmail(); });
+  } else {
+    const codeInput = app.querySelector<HTMLInputElement>("#auth-code");
+    const verifyBtn = app.querySelector<HTMLButtonElement>("#auth-verify");
+    const backBtn = app.querySelector<HTMLButtonElement>("#auth-back");
+    codeInput?.focus();
+    const submitCode = () => {
+      if (!codeInput) return;
+      const code = codeInput.value.trim();
+      authUi = { ...authUi, busy: true, message: "", isError: false };
+      renderAll();
+      chrome.runtime.sendMessage({ type: "auth-verify-code", email: authUi.email, code }, (res) => {
+        if (chrome.runtime.lastError || !res?.ok || !res.session) {
+          authUi = { ...authUi, busy: false, message: errorText(res?.error, currentPrefs.language), isError: true };
+          renderAll();
+          return;
+        }
+        currentAuth = res.session as AuthSession;
+        authUi = { step: "email", email: "", busy: false, message: "", isError: false };
+        renderAll();
+      });
+    };
+    verifyBtn?.addEventListener("click", submitCode);
+    codeInput?.addEventListener("keydown", (e) => { if (e.key === "Enter") submitCode(); });
+    backBtn?.addEventListener("click", () => {
+      authUi = { step: "email", email: authUi.email, busy: false, message: "", isError: false };
       renderAll();
     });
-  });
-
-  app.querySelector("#send-preview")!.addEventListener("click", () => {
-    previewBusy = true;
-    previewStatus = "";
-    previewError = false;
-    renderAll();
-    chrome.runtime.sendMessage({ type: "reports-send-preview" }, (res) => {
-      previewBusy = false;
-      if (chrome.runtime.lastError || !res?.ok) {
-        previewError = true;
-        previewStatus = errorText(res?.error, currentPrefs.language);
-      } else {
-        previewError = false;
-        previewStatus = ac.previewSent;
-      }
-      renderAll();
-    });
-  });
-
+  }
 
   app.querySelectorAll<HTMLButtonElement>("[data-range]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -525,12 +643,12 @@ function renderDashboard() {
 }
 
 function renderAll() {
-  if (!currentAuth) renderGate();
-  else renderDashboard();
+  renderDashboard();
+  bindFloatingControls();
 }
 
-void Promise.all([loadSettings(), loadAiSettings(), loadPreferences(), loadAuthSession(), loadTrimQuota(), loadThresholdSettings(), loadUsageStore(), initRemotePricing()]).then(
-  ([settings, ai, prefs, auth, quota, threshold, usage]) => {
+void Promise.all([loadSettings(), loadAiSettings(), loadPreferences(), loadAuthSession(), loadTrimQuota(), loadThresholdSettings(), loadUsageStore(), initRemotePricing(), loadFloatingSettings(), detectActiveTabHost()]).then(
+  ([settings, ai, prefs, auth, quota, threshold, usage, , floating, tabHost]) => {
     currentSettings = settings;
     currentAi = ai;
     currentPrefs = prefs;
@@ -538,6 +656,8 @@ void Promise.all([loadSettings(), loadAiSettings(), loadPreferences(), loadAuthS
     currentQuota = getQuotaStatus(auth?.isPro ? "pro" : "free", quota);
     currentThreshold = threshold;
     currentUsage = usage;
+    currentFloating = floating;
+    currentTabHost = tabHost;
     renderAll();
     if (auth) {
       chrome.runtime.sendMessage({ type: "auth-refresh" }, (res) => {
@@ -571,5 +691,12 @@ chrome.storage.onChanged.addListener((changes, area) => {
       currentQuota = getQuotaStatus(auth?.isPro ? "pro" : "free", q);
       renderAll();
     });
+  }
+});
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes[FLOATING_KEY]) {
+    currentFloating = normalizeFloatingSettings(changes[FLOATING_KEY].newValue);
+    renderAll();
   }
 });

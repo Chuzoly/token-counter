@@ -10,7 +10,7 @@ import {
 } from "@token-counter/core";
 import { usePrefs } from "./prefs";
 import { SEO_PAGES, type SeoPageConfig } from "./seo-pages";
-import { EmailVerifyModal, useAuth } from "./webauth";
+import { CWS_URL, EmailVerifyModal, trackInstallClick, useAuth } from "./webauth";
 import { TrimToolbar } from "./TrimToolbar";
 import { VERBOSE_ZH_SAMPLE } from "./samples";
 
@@ -104,7 +104,7 @@ export function SeoCalculatorPage({ page }: { page: SeoPageConfig }) {
                 ))}
               </select>
             </div>
-            <a className="btn btn-sm" href="/#install">{zh ? "安装" : "Install"}</a>
+            <a className="btn btn-sm" href={CWS_URL} target="_blank" rel="noopener noreferrer" onClick={() => trackInstallClick()}>{zh ? "安装" : "Install"}</a>
           </div>
         </div>
       </header>
@@ -115,8 +115,8 @@ export function SeoCalculatorPage({ page }: { page: SeoPageConfig }) {
           <h1>{t.h1}</h1>
           <p className="lede">{t.lede}</p>
           <div className="seo-hero-actions">
-            <a className="btn btn-lg" href="/#install">
-              {zh ? "免费安装 Chrome / Edge 插件" : "Install Free Chrome & Edge Extension"}
+            <a className="btn btn-lg" href={CWS_URL} target="_blank" rel="noopener noreferrer" onClick={() => trackInstallClick()}>
+              {zh ? "一键安装到 Chrome（免费）" : "Add to Chrome — Free"}
             </a>
             <a className="btn btn-lg ghost" href="/#pricing">
               {zh ? "查看 Pro 方案" : "See Pro Plans"}
@@ -257,8 +257,8 @@ export function SeoCalculatorPage({ page }: { page: SeoPageConfig }) {
           <h2>{t.ctaTitle}</h2>
           <p>{t.ctaBody}</p>
           <div className="seo-hero-actions">
-            <a className="btn" href="/#install">
-              {zh ? "下载免费插件" : "Download Free Extension"}
+            <a className="btn" href={CWS_URL} target="_blank" rel="noopener noreferrer" onClick={() => trackInstallClick()}>
+              {zh ? "一键安装到 Chrome（免费）" : "Add to Chrome — Free"}
             </a>
             <a className="btn ghost" href="/">
               {zh ? "返回 Token Counter 首页" : "Explore Token Counter Home"}
