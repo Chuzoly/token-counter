@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "Token Counter",
   "short_name": "Token Counter",
-  "version": "1.2.0",
-  "description": "Live token & cost counter on ChatGPT, Claude, Gemini, Grok, DeepSeek, Perplexity & Poe. Trim prompts locally or with Pro AI.",
+  "version": "1.2.1",
+  "description": "Count tokens and estimated AI costs in real time while typing on any webpage, with one-click prompt trimming.",
   "action": {
     "default_title": "Token Counter",
     "default_popup": "popup.html",

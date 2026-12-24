@@ -179,9 +179,9 @@ describe("position + manifest", () => {
     expect(hostFromUrl(undefined)).toBeNull();
   });
 
-  it("declares v1.2.0 with all-site content script, kept sync.js and the toggle command", () => {
+  it("declares v1.2.1 with all-site content script, kept sync.js and the toggle command", () => {
     const manifest = JSON.parse(readFileSync(path.join(here, "../../public/manifest.json"), "utf8"));
-    expect(manifest.version).toBe("1.2.0");
+    expect(manifest.version).toBe("1.2.1");
     expect(manifest.host_permissions).toContain("<all_urls>");
     const floating = manifest.content_scripts.find((cs: { js: string[] }) => cs.js.includes("floating.js"));
     expect(floating.matches).toEqual(["http://*/*", "https://*/*"]);
