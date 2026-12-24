@@ -1,6 +1,6 @@
 export const FREE_MONTHLY_TRIM_LIMIT = 6;
-export const PRO_MONTHLY_USD = 4.99;
-export const PRO_YEARLY_USD = 39.0;
+export const PRO_MONTHLY_USD = 2.99;
+export const PRO_YEARLY_USD = 19.0;
 export const PRICING_PAGE = "https://tokencounter.chuzoly.com/#pricing";
 export const TRIM_QUOTA_STORAGE_KEY = "trimQuota";
 

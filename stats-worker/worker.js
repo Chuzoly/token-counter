@@ -26,10 +26,10 @@ const FEEDBACK_HOURLY_MAX = 5;
 const FEEDBACK_CATEGORIES = new Set(["bug", "feature", "pricing", "other"]);
 const FREE_MONTHLY_TRIM_LIMIT = 6;
 const STRIPE_PRODUCT_ID = "prod_VphGJWyBD3JjSn";
-const STRIPE_PRICE_MONTHLY = "price_1Uo1rh5x09hsqecu9kXYIXSx";
-const STRIPE_PRICE_YEARLY = "price_1Uo1rh5x09hsqecu15soRwsJ";
-const STRIPE_PAYMENT_LINK_MONTHLY = "https://buy.stripe.com/4gMeV69fTalUeVDeST5c404";
-const STRIPE_PAYMENT_LINK_YEARLY = "https://buy.stripe.com/dRm00cbo1dy628R5ij5c403";
+const STRIPE_PRICE_MONTHLY = "price_1UqA2r5x09hsqecuhVx96EmO";
+const STRIPE_PRICE_YEARLY = "price_1UqA2t5x09hsqecuFdbianEW";
+const STRIPE_PAYMENT_LINK_MONTHLY = "https://buy.stripe.com/7sY6oA63Hdy6fZHh115c405";
+const STRIPE_PAYMENT_LINK_YEARLY = "https://buy.stripe.com/dRm3co9fTalUfZH6mn5c406";
 const STRIPE_WEBHOOK_TOLERANCE_SEC = 300;
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -750,15 +750,15 @@ async function handleBillingPlans(request, env) {
     plans: {
       month: {
         priceId: STRIPE_PRICE_MONTHLY,
-        amountCents: 499,
-        amountUsd: 4.99,
+        amountCents: 299,
+        amountUsd: 2.99,
         interval: "month",
         paymentLink: STRIPE_PAYMENT_LINK_MONTHLY,
       },
       year: {
         priceId: STRIPE_PRICE_YEARLY,
-        amountCents: 3900,
-        amountUsd: 39.0,
+        amountCents: 1900,
+        amountUsd: 19.0,
         interval: "year",
         paymentLink: STRIPE_PAYMENT_LINK_YEARLY,
       },

@@ -789,7 +789,7 @@ function SubscriptionPricing({ authApi }: { authApi: AuthApi }) {
   const isPro = Boolean(authApi.session?.isPro);
   const proUsd = interval === "year" ? PRO_YEARLY_USD : PRO_MONTHLY_USD;
   const equivMonthlyUsd = PRO_YEARLY_USD / 12;
-  const usdLabel = interval === "year" ? "$39.00" : "$4.99";
+  const usdLabel = interval === "year" ? "$19.00" : "$2.99";
   const intervalSuffix = interval === "year" ? t.perYear : t.perMonth;
   const renewDate = authApi.session?.proCurrentPeriodEnd
     ? new Date(authApi.session.proCurrentPeriodEnd).toLocaleDateString(prefs.language === "zh" ? "zh-CN" : "en-US", {
