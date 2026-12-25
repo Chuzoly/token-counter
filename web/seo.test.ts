@@ -41,7 +41,7 @@ describe("search essentials", () => {
     expect(robots).toMatch(/Allow:\s*\//);
     expect(robots).toContain("Sitemap: https://tokencounter.chuzoly.com/sitemap.xml");
     expect(sitemap).toContain("<loc>https://tokencounter.chuzoly.com/</loc>");
-    expect(sitemap).toContain("<lastmod>2026-12-18</lastmod>");
+    expect(sitemap).toContain("<lastmod>2026-12-25</lastmod>");
   });
 
   it("ships the official logo as an SVG without a white square background", () => {
@@ -83,7 +83,7 @@ describe("SEO model calculator pages & sitemap", () => {
     }
   });
 
-  it("lists all 6 routes in sitemap.xml with 2026-12-18 lastmod and keeps Google verification tag on index.html", () => {
+  it("lists all 6 routes in sitemap.xml with 2026-12-25 lastmod and keeps Google verification tag on index.html", () => {
     const html = readFileSync(path.join(web, "index.html"), "utf8");
     expect(html).toContain('name="google-site-verification" content="owWzNQD_j19prqBKJu97wE8JKl9zPZKIHzudsOUc7Xs"');
     for (const loc of [
