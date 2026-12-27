@@ -10,7 +10,7 @@ import {
 } from "@token-counter/core";
 import { usePrefs } from "./prefs";
 import { SEO_PAGES, type SeoPageConfig } from "./seo-pages";
-import { CWS_URL, EmailVerifyModal, trackInstallClick, useAuth } from "./webauth";
+import { DownloadButton, DownloadReadyModal, EmailVerifyModal, useAuth } from "./webauth";
 import { TrimToolbar } from "./TrimToolbar";
 import { VERBOSE_ZH_SAMPLE } from "./samples";
 
@@ -104,7 +104,7 @@ export function SeoCalculatorPage({ page }: { page: SeoPageConfig }) {
                 ))}
               </select>
             </div>
-            <a className="btn btn-sm" href={CWS_URL} target="_blank" rel="noopener noreferrer" onClick={() => trackInstallClick()}>{zh ? "安装" : "Install"}</a>
+            <DownloadButton authApi={authApi} className="btn btn-sm" id="seo-nav-download">{zh ? "安装" : "Install"}</DownloadButton>
           </div>
         </div>
       </header>
@@ -115,9 +115,9 @@ export function SeoCalculatorPage({ page }: { page: SeoPageConfig }) {
           <h1>{t.h1}</h1>
           <p className="lede">{t.lede}</p>
           <div className="seo-hero-actions">
-            <a className="btn btn-lg" href={CWS_URL} target="_blank" rel="noopener noreferrer" onClick={() => trackInstallClick()}>
+            <DownloadButton authApi={authApi} className="btn btn-lg" id="seo-hero-download">
               {zh ? "一键安装到 Chrome（免费）" : "Add to Chrome — Free"}
-            </a>
+            </DownloadButton>
             <a className="btn btn-lg ghost" href="/#pricing">
               {zh ? "查看 Pro 方案" : "See Pro Plans"}
             </a>
@@ -257,9 +257,9 @@ export function SeoCalculatorPage({ page }: { page: SeoPageConfig }) {
           <h2>{t.ctaTitle}</h2>
           <p>{t.ctaBody}</p>
           <div className="seo-hero-actions">
-            <a className="btn" href={CWS_URL} target="_blank" rel="noopener noreferrer" onClick={() => trackInstallClick()}>
+            <DownloadButton authApi={authApi} className="btn" id="seo-cta-download">
               {zh ? "一键安装到 Chrome（免费）" : "Add to Chrome — Free"}
-            </a>
+            </DownloadButton>
             <a className="btn ghost" href="/">
               {zh ? "返回 Token Counter 首页" : "Explore Token Counter Home"}
             </a>
@@ -285,6 +285,7 @@ export function SeoCalculatorPage({ page }: { page: SeoPageConfig }) {
 
       <SiteFooterLinks zh={zh} />
       {authApi.modalOpen ? <EmailVerifyModal authApi={authApi} /> : null}
+      <DownloadReadyModal authApi={authApi} />
     </div>
   );
 }

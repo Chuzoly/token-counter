@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent, type MouseEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
   AUTH_LOCAL_KEY,
   AUTH_UPDATE_MESSAGE,
@@ -28,8 +28,37 @@ export function trackInstallClick(refreshSoon?: () => void) {
   refreshSoon?.();
 }
 
+export type DownloadKind = "store" | "zip";
+
+/**
+ * Open the Chrome Web Store in a new tab. Returns false when the browser
+ * blocked the popup (callers then show a clickable fallback link).
+ * Note: "noopener" makes window.open return null even on success, so the
+ * opener is cleared manually instead.
+ */
+export function openStoreTab(): boolean {
+  try {
+    const win = window.open(CWS_URL, "_blank");
+    if (!win) return false;
+    try { win.opener = null; } catch { /* ignore */ }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function startZipDownload() {
+  const a = document.createElement("a");
+  a.href = ZIP_FALLBACK_URL;
+  a.download = "";
+  a.rel = "noopener";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
 export function triggerZipDownload(refreshSoon: () => void) {
-  window.open(CWS_URL, "_blank", "noopener,noreferrer");
+  openStoreTab();
   trackInstallClick(refreshSoon);
 }
 
@@ -37,6 +66,8 @@ export function useAuth(prefs: { language: Language; currency: CurrencyCode }, r
   const [session, setSession] = useState<AuthSession | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [downloadAfter, setDownloadAfter] = useState(false);
+  const [downloadKind, setDownloadKind] = useState<DownloadKind>("store");
+  const [downloadReady, setDownloadReady] = useState<{ kind: DownloadKind; opened: boolean } | null>(null);
   const [verifyForFeedback, setVerifyForFeedback] = useState(false);
   const [pendingCheckout, setPendingCheckout] = useState<"month" | "year" | null>(null);
   const [checkoutBusy, setCheckoutBusy] = useState(false);
@@ -120,11 +151,28 @@ export function useAuth(prefs: { language: Language; currency: CurrencyCode }, r
     }
   }, [persist, syncToExtension]);
 
-  // Primary install buttons link straight to the Chrome Web Store (new tab);
-  // a click only records the download stat. No email gate before installing.
-  const handleDownloadClick = useCallback((_event: MouseEvent<HTMLAnchorElement>) => {
+  // Signed-in users: the install link opens the Chrome Web Store (new tab) and
+  // the click records the download stat.
+  const handleDownloadClick = useCallback(() => {
     trackInstallClick(refreshSoon);
   }, [refreshSoon]);
+
+  // Signed-out users: every download / install button opens the email
+  // sign-in modal; the download is unlocked after OTP verification.
+  const requestDownload = useCallback((kind: DownloadKind = "store") => {
+    setDownloadReady(null);
+    if (session) {
+      if (kind === "zip") startZipDownload();
+      else openStoreTab();
+      trackInstallClick(refreshSoon);
+      return;
+    }
+    setDownloadKind(kind);
+    setDownloadAfter(true);
+    setVerifyForFeedback(false);
+    setPendingCheckout(null);
+    setModalOpen(true);
+  }, [session, refreshSoon]);
 
   const launchCheckout = useCallback(async (activeSession: AuthSession, interval: "month" | "year") => {
     setCheckoutBusy(true);
@@ -203,9 +251,13 @@ export function useAuth(prefs: { language: Language; currency: CurrencyCode }, r
     }
     if (downloadAfter) {
       setDownloadAfter(false);
-      triggerZipDownload(refreshSoon);
+      let opened = true;
+      if (downloadKind === "zip") startZipDownload();
+      else opened = openStoreTab();
+      trackInstallClick(refreshSoon);
+      setDownloadReady({ kind: downloadKind, opened });
     }
-  }, [persist, pendingCheckout, launchCheckout, downloadAfter, refreshSoon]);
+  }, [persist, pendingCheckout, launchCheckout, downloadAfter, downloadKind, refreshSoon]);
 
   /** Keep the stored session's AI trim quota in sync after POST /api/ai/trim. */
   const updateTrimQuota = useCallback((patch: { plan?: "free" | "pro"; used?: number; limit?: number | null; remaining?: number | null; trimMonth?: string }) => {
@@ -294,6 +346,8 @@ export function useAuth(prefs: { language: Language; currency: CurrencyCode }, r
     session,
     modalOpen,
     downloadAfter,
+    downloadKind,
+    downloadReady,
     verifyForFeedback,
     pendingCheckout,
     checkoutBusy,
@@ -305,18 +359,23 @@ export function useAuth(prefs: { language: Language; currency: CurrencyCode }, r
       setModalOpen(false);
       setVerifyForFeedback(false);
       setPendingCheckout(null);
+      setDownloadAfter(false);
     },
+    closeDownloadReady: () => setDownloadReady(null),
     openVerify: () => {
       setDownloadAfter(false);
+      setDownloadReady(null);
       setVerifyForFeedback(false);
       setModalOpen(true);
     },
     openFeedbackVerify: () => {
       setDownloadAfter(false);
+      setDownloadReady(null);
       setVerifyForFeedback(true);
       setModalOpen(true);
     },
     handleDownloadClick,
+    requestDownload,
     onVerified,
     signOut,
     sendPreview,
@@ -329,6 +388,84 @@ export function useAuth(prefs: { language: Language; currency: CurrencyCode }, r
 }
 
 export type AuthApi = ReturnType<typeof useAuth>;
+
+/**
+ * Download / install button used across the homepage and SEO pages.
+ * Signed out: renders a <button> (no Chrome Web Store href in the DOM) that
+ * opens the email sign-in modal. Signed in: renders the direct link as before.
+ */
+export function DownloadButton({
+  authApi,
+  className,
+  id,
+  kind = "store",
+  children,
+}: {
+  authApi: AuthApi;
+  className?: string;
+  id?: string;
+  kind?: DownloadKind;
+  children: ReactNode;
+}) {
+  if (!authApi.session) {
+    return (
+      <button type="button" className={className} id={id} data-download-gate="signin" onClick={() => authApi.requestDownload(kind)}>
+        {children}
+      </button>
+    );
+  }
+  if (kind === "zip") {
+    return (
+      <a className={className} id={id} href={ZIP_FALLBACK_URL} download onClick={() => trackInstallClick()}>
+        {children}
+      </a>
+    );
+  }
+  return (
+    <a className={className} id={id} href={CWS_URL} target="_blank" rel="noopener noreferrer" onClick={authApi.handleDownloadClick}>
+      {children}
+    </a>
+  );
+}
+
+/** Shown after a download-gated sign-in: confirms the unlock and offers a fallback link. */
+export function DownloadReadyModal({ authApi }: { authApi: AuthApi }) {
+  const { prefs } = usePrefs();
+  const t = copy(prefs.language).auth;
+  const ready = authApi.downloadReady;
+  const close = authApi.closeDownloadReady;
+
+  useEffect(() => {
+    if (!ready) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [ready, close]);
+
+  if (!ready) return null;
+  const isZip = ready.kind === "zip";
+  return (
+    <div className="modal-backdrop" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
+      <div className="modal-card" role="dialog" aria-modal="true" aria-labelledby="download-ready-title" id="download-ready-modal">
+        <button type="button" className="modal-close" aria-label={t.close} onClick={close}>×</button>
+        <h2 id="download-ready-title">{t.unlockedTitle}</h2>
+        <p className="modal-sub">{isZip ? t.unlockedZipBody : ready.opened ? t.unlockedBody : t.unlockedBlockedBody}</p>
+        <div className="modal-form">
+          {isZip ? (
+            <a className="btn btn-lg" href={ZIP_FALLBACK_URL} download id="download-ready-zip" onClick={close}>{t.unlockedZipCta}</a>
+          ) : (
+            <a className="btn btn-lg" href={CWS_URL} target="_blank" rel="noopener noreferrer" id="download-ready-store" onClick={close}>{t.unlockedCta}</a>
+          )}
+          {!isZip ? (
+            <a className="zip-fallback download-ready-alt" href={ZIP_FALLBACK_URL} download id="download-ready-zip-alt">{t.unlockedZipCta}</a>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function EmailVerifyModal({ authApi }: { authApi: AuthApi }) {
   const { prefs } = usePrefs();
@@ -437,7 +574,7 @@ export function EmailVerifyModal({ authApi }: { authApi: AuthApi }) {
       <div className="modal-card" role="dialog" aria-modal="true" aria-labelledby="verify-modal-title" id="email-verify-modal">
         <button type="button" className="modal-close" aria-label={t.close} onClick={authApi.closeModal}>×</button>
         <h2 id="verify-modal-title">{authApi.pendingCheckout ? copy(prefs.language).plans.verifyGateTitle : authApi.downloadAfter ? t.modalTitle : authApi.verifyForFeedback ? copy(prefs.language).feedback.gateTitle : t.modalTitleVerify}</h2>
-        <p className="modal-sub">{authApi.pendingCheckout ? copy(prefs.language).plans.verifyGateSub : t.modalSub}</p>
+        <p className="modal-sub">{authApi.pendingCheckout ? copy(prefs.language).plans.verifyGateSub : authApi.downloadAfter ? t.downloadGateSub : t.modalSub}</p>
         {step === "email" ? (
           <form className="modal-form" onSubmit={(e) => void requestCode(e)}>
             <label className="modal-label">

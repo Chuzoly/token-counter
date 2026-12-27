@@ -87,6 +87,13 @@ export interface Copy {
     modalTitle: string;
     modalTitleVerify: string;
     modalSub: string;
+    downloadGateSub: string;
+    unlockedTitle: string;
+    unlockedBody: string;
+    unlockedBlockedBody: string;
+    unlockedCta: string;
+    unlockedZipBody: string;
+    unlockedZipCta: string;
     emailLabel: string;
     emailPlaceholder: string;
     sendCode: string;
@@ -326,9 +333,16 @@ const en: Copy = {
     source: "Frankfurter reference rates (display only, not a live quote and not the billed currency).",
   },
   auth: {
-    modalTitle: "Verify your email to download",
+    modalTitle: "Sign in with your email to download",
     modalTitleVerify: "Verify your email",
     modalSub: "Get a 6-digit code to activate Token Counter and receive a monthly report of the tokens and money you saved.",
+    downloadGateSub: "Sign in or create a free account with your email to unlock the Chrome Web Store download. We will email you a 6-digit code.",
+    unlockedTitle: "Download unlocked ✓",
+    unlockedBody: "You're signed in. The Chrome Web Store should have opened in a new tab. If it didn't, use the button below.",
+    unlockedBlockedBody: "You're signed in, but your browser blocked the new tab. Click the button below to open the Chrome Web Store.",
+    unlockedCta: "Open Chrome Web Store",
+    unlockedZipBody: "You're signed in. Your ZIP download should have started. If it didn't, use the button below.",
+    unlockedZipCta: "Download the ZIP (for developers)",
     emailLabel: "Email address",
     emailPlaceholder: "you@example.com",
     sendCode: "Send verification code",
@@ -571,9 +585,16 @@ const zh: Copy = {
     source: "Frankfurter 参考汇率（仅供显示，不是实时行情，也不是账单币种）。",
   },
   auth: {
-    modalTitle: "验证邮箱以下载插件",
+    modalTitle: "用邮箱注册或登录后即可下载",
     modalTitleVerify: "验证你的邮箱",
     modalSub: "输入邮箱获取 6 位验证码，启用 Token Counter 并每月自动收到一次 Token 与费用节省报告。",
+    downloadGateSub: "用邮箱注册或登录免费账号，即可解锁 Chrome 应用商店下载。我们会向你的邮箱发送 6 位验证码。",
+    unlockedTitle: "下载已解锁 ✓",
+    unlockedBody: "你已登录，Chrome 应用商店应已在新标签页打开。如果没有打开，请点击下方按钮。",
+    unlockedBlockedBody: "你已登录，但浏览器拦截了新标签页。请点击下方按钮打开 Chrome 应用商店。",
+    unlockedCta: "打开 Chrome 应用商店",
+    unlockedZipBody: "你已登录，ZIP 下载应已开始。如果没有开始，请点击下方按钮。",
+    unlockedZipCta: "下载 ZIP 安装包（开发者用）",
     emailLabel: "邮箱地址",
     emailPlaceholder: "you@example.com",
     sendCode: "发送验证码",
