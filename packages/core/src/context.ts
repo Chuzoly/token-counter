@@ -12,9 +12,11 @@ export interface ContextUsage {
   remainingTokens: number | null;
 }
 
-export const CONTEXT_WARN_PERCENT = 60;
-export const CONTEXT_HIGH_PERCENT = 85;
-export const CONTEXT_PILL_DOT_PERCENT = 80;
+/** Amber warning threshold (>75%, inclusive at 75%). */
+export const CONTEXT_WARN_PERCENT = 75;
+/** Red danger threshold (>90%, inclusive at 90%). */
+export const CONTEXT_HIGH_PERCENT = 90;
+export const CONTEXT_PILL_DOT_PERCENT = 75;
 
 export function getContextWindow(modelId: string, models?: ModelSpec[]): number | null {
   const model = models ? models.find((m) => m.id === modelId) : getModel(modelId);
@@ -70,6 +72,20 @@ export function formatCompactTokens(tokens: number): string {
   return String(n);
 }
 
+export function formatContextPercent(usage: ContextUsage): string {
+  if (!usage.contextWindow || usage.usedTokens <= 0) return "0%";
+  if (usage.percent < 0.1) return "<0.1%";
+  return Number.isInteger(usage.percent) ? `${usage.percent}%` : `${usage.percent.toFixed(1)}%`;
+}
+
+/** Compact label for pills & popup bars, e.g. "3.2K / 128K (2.5%)". */
+export function formatContextCompact(usage: ContextUsage): string {
+  const used = formatCompactTokens(usage.usedTokens);
+  if (!usage.contextWindow) return used;
+  const win = formatCompactTokens(usage.contextWindow);
+  return `${used} / ${win} (${formatContextPercent(usage)})`;
+}
+
 export function formatContextSummary(usage: ContextUsage, language: Language = "en"): string {
   const label = language === "zh" ? "上下文" : "Context";
   const sep = language === "zh" ? "：" : ": ";
@@ -78,6 +94,5 @@ export function formatContextSummary(usage: ContextUsage, language: Language = "
     return `${label}${sep}${used}`;
   }
   const win = formatCompactTokens(usage.contextWindow);
-  const pct = Math.round(usage.percent);
-  return `${label}${sep}${used} / ${win} (${pct}%)`;
+  return `${label}${sep}${used} / ${win} (${formatContextPercent(usage)})`;
 }

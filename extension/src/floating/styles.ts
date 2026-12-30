@@ -139,6 +139,83 @@ export const FLOATING_STYLES = `
   transition: opacity 0.2s ease, width 0.2s ease, background 0.2s ease;
 }
 .edge-tab:hover { opacity: 1; width: 32px; background: #ffffff; }
+
+.ctx-wrap {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 72px;
+  max-width: 132px;
+  padding: 0 2px;
+}
+.ctx-text {
+  font-size: 10px;
+  line-height: 1.1;
+  font-weight: 600;
+  color: #5d5678;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ctx-bar {
+  display: block;
+  width: 100%;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(26, 16, 92, 0.12);
+  overflow: hidden;
+}
+.ctx-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.2s ease, background-color 0.2s ease;
+}
+.ctx-fill.ok { background: #16a34a; }
+.ctx-fill.warn { background: #d97706; }
+.ctx-fill.high { background: #dc2626; }
+.pill.idle .ctx-wrap { display: none; }
+.rate-pop {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  max-width: 260px;
+  border-radius: 12px;
+  background: #fffdfb;
+  border: 1px solid rgba(75, 63, 181, 0.22);
+  box-shadow: 0 10px 28px rgba(20, 12, 60, 0.2);
+}
+.rate-msg {
+  font-size: 11.5px;
+  line-height: 1.35;
+  font-weight: 600;
+  color: #1a1633;
+}
+.rate-btns {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.rate-btn {
+  all: unset;
+  cursor: pointer;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #ffffff;
+  background: linear-gradient(135deg, #241680, #573fed);
+}
+.rate-btn:hover { opacity: 0.92; }
+.rate-btn.ghost {
+  color: #5d5678;
+  background: rgba(75, 63, 181, 0.08);
+}
+.rate-btn.ghost:hover { background: rgba(75, 63, 181, 0.16); color: #1a1633; }
+
 @media (prefers-color-scheme: dark) {
   .pill, .menu, .model-menu, .edge-tab { background: rgba(28, 25, 48, 0.96); color: #f1eeff; border-color: rgba(255, 255, 255, 0.16); }
   .label, .icon { color: #c8bdff; }
@@ -153,5 +230,11 @@ export const FLOATING_STYLES = `
   .model-opt small { color: #b3a8de; }
   .edge-tab { border-color: rgba(167, 155, 255, 0.35); }
   .edge-tab:hover { background: rgba(38, 34, 66, 0.98); }
+  .ctx-text { color: #c8bdff; }
+  .ctx-bar { background: rgba(255, 255, 255, 0.14); }
+  .rate-pop { background: rgba(28, 25, 48, 0.98); border-color: rgba(167, 155, 255, 0.3); }
+  .rate-msg { color: #f1eeff; }
+  .rate-btn.ghost { color: #c8bdff; background: rgba(255, 255, 255, 0.08); }
+  .rate-btn.ghost:hover { background: rgba(255, 255, 255, 0.16); color: #ffffff; }
 }
 `;

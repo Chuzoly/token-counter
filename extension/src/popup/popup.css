@@ -232,3 +232,24 @@ footer { padding-bottom: 8px; }
 .auth-inline { display: flex; gap: 6px; }
 .auth-inline input { flex: 1; min-width: 0; }
 .auth-inline button { white-space: nowrap; }
+
+/* Context window usage bar */
+.ctx-card { display: grid; gap: 6px; }
+.ctx-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.ctx-card-model { font-size: 12px; font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ctx-card-val { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
+.ctx-card-bar { width: 100%; height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.ctx-card-fill { height: 100%; border-radius: 999px; transition: width 0.2s ease, background-color 0.2s ease; }
+.ctx-card-fill.ok { background: #16a34a; }
+.ctx-card-fill.warn { background: #d97706; }
+.ctx-card-fill.high { background: #dc2626; }
+
+/* Gentle rating prompt */
+.rating-card {
+  display: grid;
+  gap: 8px;
+  border-color: rgba(79, 70, 229, 0.28);
+  background: linear-gradient(180deg, rgba(79, 70, 229, 0.05), var(--card));
+}
+.rating-msg { margin: 0; font-size: 12.5px; font-weight: 700; color: var(--ink); }
+.rating-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }

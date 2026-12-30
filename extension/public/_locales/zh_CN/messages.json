@@ -1,0 +1,11 @@
+{
+  "extName": {
+    "message": "Token Counter"
+  },
+  "extShortName": {
+    "message": "Token Counter"
+  },
+  "extDesc": {
+    "message": "在任意网页输入时实时计算 Token 数量、上下文窗口占用与预估费用，支持一键精简提示词。"
+  }
+}

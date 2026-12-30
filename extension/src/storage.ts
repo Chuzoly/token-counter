@@ -1,4 +1,5 @@
 import { DEFAULT_THRESHOLD_SETTINGS, normalizeThresholdSettings, normalizeUsageStore, recordUsageEvent, type ThresholdSettings, type UsageEventInput, type UsageStore } from "@token-counter/core/usage";
+import { DEFAULT_RATING_STATE, RATING_STORAGE_KEY, applyRatingAction, normalizeRatingState, recordMeaningfulUse, type RatingPromptAction, type RatingPromptState } from "@token-counter/core/rating";
 import {
   AUTH_STORAGE_KEY,
   PREFS_STORAGE_KEY,
@@ -253,4 +254,67 @@ export async function recordLocalUsage(event: UsageEventInput): Promise<UsageSto
   const next = recordUsageEvent(current, event);
   await saveUsageStore(next);
   return next;
+}
+
+export { RATING_STORAGE_KEY };
+export const LAST_CONTEXT_KEY = "tokenCounterLastContext";
+
+export interface LastContextSnapshot {
+  tokens: number;
+  modelId: string;
+  hostname: string;
+  updatedAt: number;
+}
+
+export async function loadLastContext(): Promise<LastContextSnapshot | null> {
+  try {
+    const data = await chrome.storage.local.get(LAST_CONTEXT_KEY);
+    const raw = data[LAST_CONTEXT_KEY];
+    if (!raw || typeof raw !== "object") return null;
+    const obj = raw as Record<string, unknown>;
+    if (typeof obj.tokens !== "number" || typeof obj.modelId !== "string") return null;
+    return {
+      tokens: Math.max(0, Math.round(obj.tokens)),
+      modelId: obj.modelId,
+      hostname: typeof obj.hostname === "string" ? obj.hostname : "",
+      updatedAt: typeof obj.updatedAt === "number" ? obj.updatedAt : 0,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function saveLastContext(snapshot: LastContextSnapshot): Promise<void> {
+  try {
+    await chrome.storage.local.set({ [LAST_CONTEXT_KEY]: snapshot });
+  } catch {
+    // ignore storage errors on restricted contexts
+  }
+}
+
+export async function loadRatingState(): Promise<RatingPromptState> {
+  try {
+    const data = await chrome.storage.local.get(RATING_STORAGE_KEY);
+    return normalizeRatingState(data[RATING_STORAGE_KEY]);
+  } catch {
+    return { ...DEFAULT_RATING_STATE };
+  }
+}
+
+export async function saveRatingState(state: RatingPromptState): Promise<RatingPromptState> {
+  const clean = normalizeRatingState(state);
+  await chrome.storage.local.set({ [RATING_STORAGE_KEY]: clean });
+  return clean;
+}
+
+export async function bumpRatingUses(delta = 1): Promise<RatingPromptState> {
+  const current = await loadRatingState();
+  const next = recordMeaningfulUse(current, delta);
+  return saveRatingState(next);
+}
+
+export async function handleRatingAction(action: RatingPromptAction): Promise<RatingPromptState> {
+  const current = await loadRatingState();
+  const next = applyRatingAction(current, action);
+  return saveRatingState(next);
 }

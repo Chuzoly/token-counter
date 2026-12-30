@@ -4,6 +4,8 @@ import { PROVIDER_LABELS, VERIFIED_ON, getModel, getPricingUpdatedAt, type Provi
 import "../popup/popup.css";
 import { FREE_MONTHLY_TRIM_LIMIT, PRICING_PAGE, getQuotaStatus, type QuotaStatus } from "@token-counter/core/quota";
 import { DEFAULT_THRESHOLD_SETTINGS, formatUsageCsv, summarizeUsage, type ThresholdSettings, type UsageStore } from "@token-counter/core/usage";
+import { evaluateModelContext, formatContextCompact } from "@token-counter/core/context";
+import { CWS_REVIEWS_URL, DEFAULT_RATING_STATE, normalizeRatingState, shouldShowRatingPrompt, type RatingPromptState } from "@token-counter/core/rating";
 import { SITES, matchSite } from "../sites";
 import { FLOATING_KEY, hostFromUrl, isSiteDisabled, normalizeFloatingSettings, setGlobalEnabled, setSiteEnabled, type FloatingSettings } from "../floating/logic";
 import { loadFloatingSettings, updateFloatingSettings } from "../floating/storage";
@@ -19,11 +21,17 @@ import {
   loadSettings,
   initRemotePricing,
   loadTrimQuota,
+  LAST_CONTEXT_KEY,
+  RATING_STORAGE_KEY,
   THRESHOLD_KEY,
   TRIM_QUOTA_KEY,
   USAGE_KEY,
+  handleRatingAction,
+  loadLastContext,
+  loadRatingState,
   loadThresholdSettings,
   loadUsageStore,
+  type LastContextSnapshot,
   modelsForSite,
   saveThresholdSettings,
   saveAiSettings,
@@ -160,6 +168,8 @@ let currentUsage: UsageStore = { days: {} };
 let currentFloating: FloatingSettings = normalizeFloatingSettings(undefined);
 /** Hostname of the active tab, or null on pages where extensions cannot run. */
 let currentTabHost: string | null = null;
+let currentRating: RatingPromptState = { ...DEFAULT_RATING_STATE };
+let currentLastContext: LastContextSnapshot | null = null;
 
 function floatingControlsHtml(): string {
   const zh = currentPrefs.language === "zh";
@@ -259,6 +269,52 @@ let previewStatus = "";
 let previewError = false;
 let previewBusy = false;
 let authUi: AuthUiState = { step: "email", email: "", busy: false, message: "", isError: false };
+
+function ratingPromptHtml(): string {
+  if (!shouldShowRatingPrompt(currentRating)) return "";
+  const zh = currentPrefs.language === "zh";
+  return `
+    <section class="rating-card" id="rating-card">
+      <p class="rating-msg">${zh ? "觉得好用吗？给个评分对我们帮助很大。" : "Enjoying Token Counter? A quick rating helps a lot."}</p>
+      <div class="rating-actions">
+        <button id="rating-go" class="sm" type="button">${zh ? "去评分" : "Rate it"}</button>
+        <button id="rating-later" class="ghost sm" type="button">${zh ? "以后再说" : "Not now"}</button>
+        <button id="rating-never" class="ghost sm" type="button">${zh ? "不再提示" : "Don't ask again"}</button>
+      </div>
+    </section>
+  `;
+}
+
+function contextBarHtml(): string {
+  const zh = currentPrefs.language === "zh";
+  const activeSite = currentTabHost ? matchSite(currentTabHost) : null;
+  const fallbackModelId = activeSite ? currentSettings.defaultModel[activeSite.id] : currentFloating.model;
+  const snap = currentLastContext && currentTabHost && currentLastContext.hostname === currentTabHost ? currentLastContext : null;
+  const modelId = snap ? snap.modelId : fallbackModelId;
+  const usedTokens = snap ? snap.tokens : 0;
+  const model = getModel(modelId);
+  const ctx = evaluateModelContext(modelId, usedTokens);
+  if (!model || !ctx.contextWindow) return "";
+  const summary = formatContextCompact(ctx);
+  const barWidth = Math.min(100, Math.max(0, ctx.barPercent));
+  const hint =
+    ctx.severity === "high"
+      ? (zh ? "上下文接近上限（≥90%）" : "Context window nearly full (≥90%)")
+      : ctx.severity === "warn"
+        ? (zh ? "上下文占用偏高（≥75%）" : "Context usage is high (≥75%)")
+        : (zh ? "当前输入占所选模型上下文窗口比例" : "Current input vs. selected model context window");
+  return `
+    <section class="ctx-card" id="context-card">
+      <h2>${zh ? "上下文窗口用量" : "Context Window"}</h2>
+      <div class="ctx-card-head">
+        <span class="ctx-card-model">${esc(model.name)}</span>
+        <span class="ctx-card-val" id="context-card-val">${esc(summary)}</span>
+      </div>
+      <div class="ctx-card-bar"><div class="ctx-card-fill ${ctx.severity}" style="width:${barWidth}%"></div></div>
+      <p class="note">${hint}</p>
+    </section>
+  `;
+}
 
 function accountSectionHtml(): string {
   const copy = uiCopy(currentPrefs.language);
@@ -389,6 +445,8 @@ function renderDashboard() {
         </div>
       </header>
       ${floatingControlsHtml()}
+      ${contextBarHtml()}
+      ${ratingPromptHtml()}
       ${accountSectionHtml()}
       ${usageStatsHtml()}
       <section class="threshold-card" id="threshold-card">
@@ -642,13 +700,36 @@ function renderDashboard() {
   });
 }
 
+function bindRatingPrompt() {
+  app.querySelector<HTMLButtonElement>("#rating-go")?.addEventListener("click", () => {
+    chrome.tabs.create({ url: CWS_REVIEWS_URL });
+    void handleRatingAction("rate").then((next) => {
+      currentRating = next;
+      renderAll();
+    });
+  });
+  app.querySelector<HTMLButtonElement>("#rating-later")?.addEventListener("click", () => {
+    void handleRatingAction("later").then((next) => {
+      currentRating = next;
+      renderAll();
+    });
+  });
+  app.querySelector<HTMLButtonElement>("#rating-never")?.addEventListener("click", () => {
+    void handleRatingAction("never").then((next) => {
+      currentRating = next;
+      renderAll();
+    });
+  });
+}
+
 function renderAll() {
   renderDashboard();
   bindFloatingControls();
+  bindRatingPrompt();
 }
 
-void Promise.all([loadSettings(), loadAiSettings(), loadPreferences(), loadAuthSession(), loadTrimQuota(), loadThresholdSettings(), loadUsageStore(), initRemotePricing(), loadFloatingSettings(), detectActiveTabHost()]).then(
-  ([settings, ai, prefs, auth, quota, threshold, usage, , floating, tabHost]) => {
+void Promise.all([loadSettings(), loadAiSettings(), loadPreferences(), loadAuthSession(), loadTrimQuota(), loadThresholdSettings(), loadUsageStore(), initRemotePricing(), loadFloatingSettings(), detectActiveTabHost(), loadRatingState(), loadLastContext()]).then(
+  ([settings, ai, prefs, auth, quota, threshold, usage, , floating, tabHost, rating, lastCtx]) => {
     currentSettings = settings;
     currentAi = ai;
     currentPrefs = prefs;
@@ -658,6 +739,8 @@ void Promise.all([loadSettings(), loadAiSettings(), loadPreferences(), loadAuthS
     currentUsage = usage;
     currentFloating = floating;
     currentTabHost = tabHost;
+    currentRating = rating;
+    currentLastContext = lastCtx;
     renderAll();
     if (auth) {
       chrome.runtime.sendMessage({ type: "auth-refresh" }, (res) => {
@@ -698,5 +781,15 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && changes[FLOATING_KEY]) {
     currentFloating = normalizeFloatingSettings(changes[FLOATING_KEY].newValue);
     renderAll();
+  }
+  if (area === "local" && changes[RATING_STORAGE_KEY]) {
+    currentRating = normalizeRatingState(changes[RATING_STORAGE_KEY].newValue);
+    renderAll();
+  }
+  if (area === "local" && changes[LAST_CONTEXT_KEY]) {
+    void loadLastContext().then((ctx) => {
+      currentLastContext = ctx;
+      renderAll();
+    });
   }
 });

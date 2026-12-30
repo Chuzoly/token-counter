@@ -1,0 +1,11 @@
+{
+  "extName": {
+    "message": "Token Counter"
+  },
+  "extShortName": {
+    "message": "Token Counter"
+  },
+  "extDesc": {
+    "message": "Count tokens, context window usage, and estimated AI costs in real time while typing on any webpage, with one-click prompt trimming."
+  }
+}

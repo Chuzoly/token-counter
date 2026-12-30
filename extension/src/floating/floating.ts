@@ -1,18 +1,25 @@
 import {
+  CWS_REVIEWS_URL,
   DEFAULT_PREFERENCES,
+  DEFAULT_RATING_STATE,
   PROVIDER_LABELS,
   estimateCost,
+  evaluateModelContext,
+  formatContextCompact,
   formatMoney,
   formatTokens,
   getModel,
   measurePrompt,
   normalizePreferences,
+  normalizeRatingState,
+  shouldShowRatingPrompt,
   type Preferences,
+  type RatingPromptState,
 } from "@token-counter/core";
 import { PREFS_STORAGE_KEY } from "@token-counter/core/money";
 import logoSvg from "../logo.svg?raw";
 import { matchSite } from "../sites";
-import { REMOTE_PRICING_KEY, SETTINGS_KEY, initRemotePricing, loadPreferences, loadSettings, mergeSettings, type Settings } from "../storage";
+import { RATING_STORAGE_KEY, REMOTE_PRICING_KEY, SETTINGS_KEY, bumpRatingUses, handleRatingAction, initRemotePricing, loadPreferences, loadRatingState, loadSettings, mergeSettings, saveLastContext, type Settings } from "../storage";
 import {
   COUNT_DEBOUNCE_MS,
   FLOATING_KEY,
@@ -117,6 +124,10 @@ function bootFloating() {
       <span class="label">Tokens</span>
       <span class="count"></span>
       <span class="cost"></span>
+      <span class="ctx-wrap" hidden>
+        <span class="ctx-text"></span>
+        <span class="ctx-bar"><span class="ctx-fill ok" style="width:0%"></span></span>
+      </span>
       <button class="model-btn" type="button" aria-haspopup="listbox" aria-expanded="false">
         <span class="model-name"></span>
         <span class="model-caret" aria-hidden="true">▾</span>
@@ -132,6 +143,14 @@ function bootFloating() {
       <button class="menu-cancel icon" type="button" aria-label="Cancel">×</button>
     </div>
     <div class="model-menu" role="listbox" hidden></div>
+    <div class="rate-pop" role="dialog" hidden>
+      <div class="rate-msg"></div>
+      <div class="rate-btns">
+        <button class="rate-btn rate-go" type="button"></button>
+        <button class="rate-btn ghost rate-later" type="button"></button>
+        <button class="rate-btn ghost rate-never" type="button"></button>
+      </div>
+    </div>
     <button class="edge-tab" type="button" title="Show Token Counter" aria-label="Show Token Counter" hidden>
       <span class="logo small">${logoSvg.replace(/^<\?xml[^>]*>\s*/, "").replaceAll("tc-logo-grad", "tc-float-tab-grad")}</span>
     </button>
@@ -141,6 +160,14 @@ function bootFloating() {
   const pill = root.querySelector<HTMLElement>(".pill")!;
   const countEl = root.querySelector<HTMLElement>(".count")!;
   const costEl = root.querySelector<HTMLElement>(".cost")!;
+  const ctxWrap = root.querySelector<HTMLElement>(".ctx-wrap")!;
+  const ctxText = root.querySelector<HTMLElement>(".ctx-text")!;
+  const ctxFill = root.querySelector<HTMLElement>(".ctx-fill")!;
+  const ratePop = root.querySelector<HTMLElement>(".rate-pop")!;
+  const rateMsg = root.querySelector<HTMLElement>(".rate-msg")!;
+  const rateGo = root.querySelector<HTMLButtonElement>(".rate-go")!;
+  const rateLater = root.querySelector<HTMLButtonElement>(".rate-later")!;
+  const rateNever = root.querySelector<HTMLButtonElement>(".rate-never")!;
   const modelBtn = root.querySelector<HTMLButtonElement>(".model-btn")!;
   const modelNameEl = root.querySelector<HTMLElement>(".model-name")!;
   const labelEl = root.querySelector<HTMLElement>(".label")!;
@@ -165,6 +192,8 @@ function bootFloating() {
   let countTimer = 0;
   let ready = false;
   let currentTokens = 0;
+  let ratingState: RatingPromptState = { ...DEFAULT_RATING_STATE };
+  let lastUseRecordedAt = 0;
 
   const zh = () => prefs.language === "zh";
 
@@ -202,6 +231,7 @@ function bootFloating() {
     edgeTab.style.top = tabTop + "px";
     if (menuOpen) placePopover(menu, pos, size, true);
     if (modelMenuOpen) placePopover(modelMenu, pos, size, true);
+    if (!ratePop.hidden) placePopover(ratePop, pos, size, true);
   }
 
   function applyLabels() {
@@ -212,6 +242,10 @@ function bootFloating() {
     closeBtn.title = zh() ? "关闭" : "Turn off";
     modelBtn.title = zh() ? "切换计费模型" : "Switch pricing model";
     edgeTab.title = zh() ? "显示 Token Counter" : "Show Token Counter";
+    rateMsg.textContent = zh() ? "觉得好用吗？给个评分对我们帮助很大。" : "Enjoying Token Counter? A quick rating helps a lot.";
+    rateGo.textContent = zh() ? "去评分" : "Rate it";
+    rateLater.textContent = zh() ? "以后再说" : "Not now";
+    rateNever.textContent = zh() ? "不再提示" : "Don't ask again";
   }
 
   function renderModelMenu() {
@@ -254,9 +288,28 @@ function bootFloating() {
       const cost = estimateCost({ modelId: model.id, inputTokens: currentTokens, outputTokens: 0, overrides: settings?.overrides });
       costEl.textContent = "≈ " + formatMoney(cost.inputCostUsd, prefs.currency);
       modelNameEl.textContent = model.name;
+      const ctx = evaluateModelContext(model.id, currentTokens);
+      if (ctx.contextWindow) {
+        ctxWrap.hidden = false;
+        ctxText.textContent = formatContextCompact(ctx);
+        ctxFill.style.width = `${Math.min(100, Math.max(0, ctx.barPercent))}%`;
+        ctxFill.className = `ctx-fill ${ctx.severity}`;
+      } else {
+        ctxWrap.hidden = true;
+      }
+      void saveLastContext({ tokens: currentTokens, modelId: model.id, hostname, updatedAt: Date.now() });
     } else {
       costEl.textContent = "";
       modelNameEl.textContent = "";
+      ctxWrap.hidden = true;
+    }
+    const now = Date.now();
+    if (currentTokens >= 3 && now - lastUseRecordedAt >= 15_000) {
+      lastUseRecordedAt = now;
+      void bumpRatingUses(1).then((next) => {
+        ratingState = next;
+        render();
+      });
     }
   }
 
@@ -269,6 +322,7 @@ function bootFloating() {
       modelMenuOpen = false;
       menu.hidden = true;
       modelMenu.hidden = true;
+      ratePop.hidden = true;
       return;
     }
     mount();
@@ -292,7 +346,9 @@ function bootFloating() {
       countEl.textContent = "";
       costEl.textContent = "";
       modelNameEl.textContent = "";
+      ctxWrap.hidden = true;
     }
+    ratePop.hidden = view !== "active" || menuOpen || modelMenuOpen || !shouldShowRatingPrompt(ratingState);
     placeUI();
   }
 
@@ -478,6 +534,25 @@ function bootFloating() {
       render();
     });
   });
+  rateGo.addEventListener("click", () => {
+    window.open(CWS_REVIEWS_URL, "_blank", "noopener,noreferrer");
+    void handleRatingAction("rate").then((next) => {
+      ratingState = next;
+      render();
+    });
+  });
+  rateLater.addEventListener("click", () => {
+    void handleRatingAction("later").then((next) => {
+      ratingState = next;
+      render();
+    });
+  });
+  rateNever.addEventListener("click", () => {
+    void handleRatingAction("never").then((next) => {
+      ratingState = next;
+      render();
+    });
+  });
   document.addEventListener(
     "keydown",
     (event) => {
@@ -504,6 +579,10 @@ function bootFloating() {
     if (area === "local" && changes[REMOTE_PRICING_KEY]) {
       void initRemotePricing().then(() => render());
     }
+    if (area === "local" && changes[RATING_STORAGE_KEY]) {
+      ratingState = normalizeRatingState(changes[RATING_STORAGE_KEY].newValue);
+      render();
+    }
     if (area === "sync" && changes[SETTINGS_KEY]) {
       settings = mergeSettings(changes[SETTINGS_KEY].newValue);
       render();
@@ -520,12 +599,14 @@ function bootFloating() {
     loadSettings(),
     loadPreferences(),
     chrome.storage.local.get(FLOATING_POSITION_KEY).catch(() => ({}) as Record<string, unknown>),
+    loadRatingState(),
     initRemotePricing().catch(() => undefined),
-  ]).then(([f, s, p, posStore]) => {
+  ]).then(([f, s, p, posStore, r]) => {
     floating = f;
     settings = s;
     prefs = p;
     savedPos = parsePosition((posStore as Record<string, unknown>)[FLOATING_POSITION_KEY]);
+    ratingState = r;
     ready = true;
     applyLabels();
     focusChanged();

@@ -29,7 +29,7 @@ import { currentSite, findComposer, readComposerText, writeComposerText } from "
 import { STYLES } from "./styles";
 import { PREFS_PAGE, uiCopy } from "../ui-copy";
 import { FREE_MONTHLY_TRIM_LIMIT, PRICING_PAGE, getQuotaStatus, type QuotaStatus } from "@token-counter/core/quota";
-import { AUTH_KEY, DEFAULT_SETTINGS, REMOTE_PRICING_KEY, SETTINGS_KEY, THRESHOLD_KEY, TRIM_QUOTA_KEY, initRemotePricing, loadAuthSession, loadPreferences, loadSettings, loadThresholdSettings, loadTrimQuota, type Settings } from "../storage";
+import { AUTH_KEY, DEFAULT_SETTINGS, REMOTE_PRICING_KEY, SETTINGS_KEY, THRESHOLD_KEY, TRIM_QUOTA_KEY, bumpRatingUses, initRemotePricing, loadAuthSession, loadPreferences, loadSettings, loadThresholdSettings, loadTrimQuota, saveLastContext, type Settings } from "../storage";
 import type { SiteId } from "../sites";
 import { FLOATING_KEY, isEnabledForHost, normalizeFloatingSettings, type FloatingSettings } from "../floating/logic";
 import { loadFloatingSettings } from "../floating/storage";
@@ -43,6 +43,7 @@ if (site && !document.documentElement.dataset.tokenCounter) {
 function boot(siteId: SiteId) {
   const matched = currentSite();
   if (!matched) return;
+  let lastRatingBumpAt = 0;
   const profile = matched;
 
   const host = document.createElement("div");
@@ -483,6 +484,12 @@ function boot(siteId: SiteId) {
         dot.title = `${copy.contextHighTip} · ${formatContextSummary(ctx, prefs.language)}`;
         stats.append(dot);
       }
+      void saveLastContext({ tokens: totalCtxTokens, modelId: model.id, hostname: location.hostname.toLowerCase(), updatedAt: Date.now() });
+    }
+    const now = Date.now();
+    if (tokens >= 3 && now - lastRatingBumpAt >= 15_000) {
+      lastRatingBumpAt = now;
+      void bumpRatingUses(1);
     }
     place();
   }
@@ -780,6 +787,7 @@ function boot(siteId: SiteId) {
       const before = readComposerText(composer);
       const after = editor.value;
       const ok = writeComposerText(composer, after);
+    if (ok) void bumpRatingUses(1);
       if (ok) {
         const saved = measureTrimSavings(before, after, {
           provider: pricingProvider(),

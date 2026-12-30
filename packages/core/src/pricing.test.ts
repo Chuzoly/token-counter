@@ -84,7 +84,7 @@ describe("pricing catalog", () => {
     expect(rate("gemini-2.5-flash-lite")).toMatchObject({ inputPerMillion: 0.1, outputPerMillion: 0.4 });
   });
 
-  it("keeps documented context windows and leaves unknown windows empty", () => {
+  it("keeps officially verified context windows for all models", () => {
     expect(requireModel("gpt-6.3-astra").contextWindow).toBe(1_050_000);
     expect(requireModel("gpt-5.4-mini").contextWindow).toBe(400_000);
     expect(requireModel("gpt-4.1").contextWindow).toBe(1_000_000);
@@ -93,8 +93,8 @@ describe("pricing catalog", () => {
     expect(requireModel("claude-sonnet-5-5").contextWindow).toBe(1_000_000);
     expect(requireModel("gemini-4-carbon").contextWindow).toBe(1_048_576);
     expect(requireModel("gemini-4-carbon").contextShared).toBe(true);
-    expect(requireModel("gpt-5.4").contextWindow).toBeNull();
-    expect(requireModel("gpt-5.6-sol").contextWindow).toBeNull();
+    expect(requireModel("gpt-5.4").contextWindow).toBe(1_050_000);
+    expect(requireModel("gpt-5.6-sol").contextWindow).toBe(1_050_000);
   });
 });
 

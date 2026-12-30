@@ -9,3 +9,4 @@ export * from "./ai";
 export * from "./presets";
 export * from "./quota";
 export * from "./usage";
+export * from "./rating";

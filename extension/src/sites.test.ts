@@ -60,8 +60,9 @@ describe("site profiles", () => {
     const sync = manifest.content_scripts.find((script: { js: string[] }) => script.js.includes("sync.js"));
     expect(sync.matches).toEqual(["https://tokencounter.chuzoly.com/*"]);
     expect(manifest.description.length).toBeLessThanOrEqual(132);
-    expect(manifest.short_name).toBe("Token Counter");
-    expect(manifest.version).toBe("1.2.1");
+    expect(manifest.short_name).toBe("__MSG_extShortName__");
+    expect(manifest.default_locale).toBe("en");
+    expect(manifest.version).toBe("1.3.0");
     expect(manifest.homepage_url).toBe("https://tokencounter.chuzoly.com/");
     for (const size of ["16", "32", "48", "128"]) expect(manifest.icons[size]).toBe(`icons/icon${size}.png`);
     expect(JSON.stringify(manifest)).not.toMatch(/http:\/\/(localhost|127\.0\.0\.1)/);

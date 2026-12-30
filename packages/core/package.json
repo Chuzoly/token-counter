@@ -11,7 +11,8 @@
     "./money": "./src/money.ts",
     "./format": "./src/format.ts",
     "./quota": "./src/quota.ts",
-    "./usage": "./src/usage.ts"
+    "./usage": "./src/usage.ts",
+    "./rating": "./src/rating.ts"
   },
   "dependencies": {
     "gpt-tokenizer": "^3.4.0"

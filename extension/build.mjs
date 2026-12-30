@@ -11,6 +11,8 @@ const alias = [
   { find: "@token-counter/core/pricing", replacement: path.resolve(root, "../packages/core/src/pricing.ts") },
   { find: "@token-counter/core/ai", replacement: path.resolve(root, "../packages/core/src/ai.ts") },
   { find: "@token-counter/core/usage", replacement: path.resolve(root, "../packages/core/src/usage.ts") },
+  { find: "@token-counter/core/context", replacement: path.resolve(root, "../packages/core/src/context.ts") },
+  { find: "@token-counter/core/rating", replacement: path.resolve(root, "../packages/core/src/rating.ts") },
   { find: "@token-counter/core", replacement: path.resolve(root, "../packages/core/src/index.ts") },
 ];
 
