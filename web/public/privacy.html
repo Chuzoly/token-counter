@@ -85,8 +85,8 @@
       </section>
 
       <section>
-        <h2>3. Email sign-up, savings sync, and monthly reports</h2>
-        <p>The online calculator works without an account, but downloading the extension from this website requires signing up or signing in with your email. Email verification is optional for using the extension itself. If you choose to verify, you enter your email address and receive a 6-digit one-time code sent through our email provider, Resend. After verification we store in our Cloudflare D1 database:</p>
+        <h2>3. Optional email verification, savings sync, and monthly reports</h2>
+        <p>Email verification is optional. If you choose to verify, you enter your email address and receive a 6-digit one-time code sent through our email provider, Resend. After verification we store in our Cloudflare D1 database:</p>
         <ul>
           <li>your email address and verification time;</li>
           <li>a hashed session token used to keep you signed in;</li>
@@ -140,7 +140,7 @@
           <li><strong>全网页权限（<code>&lt;all_urls&gt;</code>）与 100% 本地计算：</strong>v1.2.0 申请全网页权限仅用于在任意网页的输入框旁实时计算 Token 和预估费用。所有计数都在浏览器本地完成，不会向任何服务器上传你输入的文字（仅在你主动点击「AI 深度精简」时，才会临时发送该条提示词以返回精简结果，且不留存、不训练）。</li>
           <li><strong>自动跳过敏感输入框：</strong>插件会自动识别并跳过密码框（<code>password</code>）、银行卡/支付字段（<code>cc-*</code>、CVV 等）和验证码（OTP）输入框，绝不读取其中内容；你也随时可以通过悬浮条、弹窗或快捷键 <code>Alt+Shift+T</code> 一键关闭当前网站或全局关闭。</li>
           <li><strong>可选 AI 深度提炼：</strong>如果你填写自己的 OpenAI / Anthropic / Google API Key，密钥只保存在本机 <code>chrome.storage.local</code>，请求由浏览器直接发往你选择的服务商，不经过 Token Counter 服务器。</li>
-          <li><strong>可选邮箱验证与月度报告：</strong>只有你主动通过 6 位邮箱验证码验证后，我们才会在 Cloudflare D1 中保存你的邮箱、语言/货币偏好，以及累计节省的 Token 数、金额和精简次数等数字统计（不含提示词），用于通过 Resend 发送月度节省报告邮件，并关联你主动提交的反馈。在线计算器无需注册，但从本网站下载插件需要先用邮箱注册或登录。</li>
+          <li><strong>可选邮箱验证与月度报告：</strong>只有你主动通过 6 位邮箱验证码验证后，我们才会在 Cloudflare D1 中保存你的邮箱、语言/货币偏好，以及累计节省的 Token 数、金额和精简次数等数字统计（不含提示词），用于通过 Resend 发送月度节省报告邮件，并关联你主动提交的反馈。</li>
           <li><strong>不出售、不用于广告：</strong>我们不出售数据，不用于广告，也不与无关第三方共享。</li>
           <li><strong>退订与删除：</strong>每封邮件底部都有一键退订链接。如需删除数据或寻求支持，请通过 <a class="link" href="/#feedback">反馈表单</a> 或 <!--email_off--><a class="link" href="mailto:support@chuzoly.com">support@chuzoly.com</a><!--/email_off--> 联系我们。</li>
         </ul>

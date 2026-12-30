@@ -201,6 +201,7 @@ h1 {
 @media (prefers-reduced-motion: reduce) { .pulse.on::after { animation: none; } }
 
 .cta { margin-top: 36px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.hero-edge-note { margin: 12px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
 .platforms {
   margin: 44px 0 0;
   display: flex;
@@ -366,9 +367,6 @@ caption { text-align: left; font-weight: 600; font-size: 13px; color: var(--ink-
 .store-note { margin: 0; font-size: 13.5px; }
 .zip-fallback { color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
 .zip-fallback:hover { color: inherit; }
-button.zip-fallback { background: none; border: 0; padding: 0; font: inherit; font-size: inherit; cursor: pointer; }
-.download-ready-alt { justify-self: center; font-size: 13px; }
-#download-ready-modal .btn { width: 100%; }
 
 /* ---------- Preferences ---------- */
 .switchers { display: flex; gap: 16px; flex-wrap: wrap; }

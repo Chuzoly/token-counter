@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import {
   AUTH_LOCAL_KEY,
   AUTH_UPDATE_MESSAGE,
@@ -31,7 +31,7 @@ import {
   type Provider,
 } from "@token-counter/core";
 import { copy } from "./copy";
-import { DownloadButton, DownloadReadyModal, EmailVerifyModal, useAuth, type AuthApi } from "./webauth";
+import { CWS_URL, EmailVerifyModal, ZIP_FALLBACK_URL, useAuth, type AuthApi } from "./webauth";
 import { TrimToolbar } from "./TrimToolbar";
 import { VERBOSE_ZH_SAMPLE } from "./samples";
 import { SiteFooterLinks } from "./SeoCalculatorPage";
@@ -76,6 +76,8 @@ export function App({ initialPath }: { initialPath?: string } = {}) {
   );
 }
 
+const DOWNLOAD = CWS_URL;
+const CWS_LINK = { target: "_blank", rel: "noopener noreferrer" } as const;
 const PLATFORMS = ["ChatGPT", "Claude", "Gemini", "Grok", "DeepSeek", "Perplexity", "Poe"] as const;
 const CLIENT_ID_KEY = "tc_client_id";
 const STATS_POLL_MS = 15_000;
@@ -101,7 +103,6 @@ function Shell() {
       </main>
       <Footer />
       {authApi.modalOpen ? <EmailVerifyModal authApi={authApi} /> : null}
-      <DownloadReadyModal authApi={authApi} />
     </>
   );
 }
@@ -225,7 +226,7 @@ function Header({ authApi }: { authApi: AuthApi }) {
         </nav>
         <div className="nav-end">
           <HeaderPrefs />
-          <DownloadButton authApi={authApi} className="btn btn-sm" id="nav-download">{text.nav.download}</DownloadButton>
+          <a className="btn btn-sm" href={DOWNLOAD} {...CWS_LINK} onClick={authApi.handleDownloadClick} id="nav-download">{text.nav.download}</a>
         </div>
       </div>
     </header>
@@ -371,12 +372,13 @@ function Hero({ statsApi, authApi }: { statsApi: StatsApi; authApi: AuthApi }) {
       <h1>{text.hero.titleLead}{zh ? "" : " "}<span className="h1-muted">{text.hero.titleRest}</span></h1>
       <p className="lede">{text.hero.lede}</p>
       <div className="cta">
-        <DownloadButton authApi={authApi} className="btn btn-lg" id="hero-download">
+        <a className="btn btn-lg" href={DOWNLOAD} {...CWS_LINK} onClick={authApi.handleDownloadClick} id="hero-download">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v8m0 0 3.2-3.2M8 10 4.8 6.8M2.5 13.5h11" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
           {text.hero.download}
-        </DownloadButton>
+        </a>
         <a className="btn btn-lg btn-ghost" href="#try">{text.hero.try}</a>
       </div>
+      <p className="hero-edge-note">{text.hero.edgeNote}</p>
       <HeroShowcase />
       <LiveStatsBar statsApi={statsApi} />
       {authApi.session ? (
@@ -749,10 +751,10 @@ function Install({ authApi }: { authApi: AuthApi }) {
         ))}
       </ol>
       <div className="install-foot">
-        <DownloadButton authApi={authApi} className="btn">{copy(prefs.language).hero.download}</DownloadButton>
+        <a className="btn" href={DOWNLOAD} {...CWS_LINK} onClick={authApi.handleDownloadClick}>{copy(prefs.language).hero.download}</a>
         <p className="store-note">
           {text.store}{" "}
-          <DownloadButton authApi={authApi} className="zip-fallback" kind="zip">{text.zipFallback}</DownloadButton>
+          <a className="zip-fallback" href={ZIP_FALLBACK_URL} download>{text.zipFallback}</a>
         </p>
       </div>
     </section>
@@ -857,9 +859,9 @@ function SubscriptionPricing({ authApi }: { authApi: AuthApi }) {
             ))}
           </ul>
           <div className="plan-actions">
-            <DownloadButton authApi={authApi} className="btn btn-ghost">
+            <a className="btn btn-ghost" href={DOWNLOAD} {...CWS_LINK} onClick={authApi.handleDownloadClick}>
               {t.freeCta}
-            </DownloadButton>
+            </a>
             {authApi.session && !isPro && typeof remaining === "number" ? (
               <p className="plan-meta">{t.quotaNote(remaining, FREE_MONTHLY_TRIM_LIMIT)}</p>
             ) : null}

@@ -14,6 +14,7 @@ export interface Copy {
     lede: string;
     download: string;
     try: string;
+    edgeNote: string;
     points: string[];
     stage: string;
     sample: string;
@@ -84,23 +85,14 @@ export interface Copy {
   };
   prefs: { kicker: string; title: string; lede: string; syncNote: string; jpyNote: string; rateCaption: string; source: string };
   auth: {
-    modalTitle: string;
     modalTitleVerify: string;
     modalSub: string;
-    downloadGateSub: string;
-    unlockedTitle: string;
-    unlockedBody: string;
-    unlockedBlockedBody: string;
-    unlockedCta: string;
-    unlockedZipBody: string;
-    unlockedZipCta: string;
     emailLabel: string;
     emailPlaceholder: string;
     sendCode: string;
     sending: string;
     codeLabel: string;
     codeSent: string;
-    verifyDownload: string;
     verifyOnly: string;
     verifying: string;
     changeEmail: string;
@@ -211,6 +203,7 @@ const en: Copy = {
     lede: "A floating token & cost counter that appears automatically as you type on any website — plus full context bar, model comparison, and one-click prompt trim on 7 AI sites.",
     download: "Add to Chrome — Free",
     try: "Try Web Calculator",
+    edgeNote: "Using Microsoft Edge? Install it from the Chrome Web Store too.",
     points: [
       "Works on all websites + 7 dedicated AI sites",
       "100% local counting · zero login required",
@@ -333,23 +326,14 @@ const en: Copy = {
     source: "Frankfurter reference rates (display only, not a live quote and not the billed currency).",
   },
   auth: {
-    modalTitle: "Sign in with your email to download",
     modalTitleVerify: "Verify your email",
     modalSub: "Get a 6-digit code to activate Token Counter and receive a monthly report of the tokens and money you saved.",
-    downloadGateSub: "Sign in or create a free account with your email to unlock the Chrome Web Store download. We will email you a 6-digit code.",
-    unlockedTitle: "Download unlocked ✓",
-    unlockedBody: "You're signed in. The Chrome Web Store should have opened in a new tab. If it didn't, use the button below.",
-    unlockedBlockedBody: "You're signed in, but your browser blocked the new tab. Click the button below to open the Chrome Web Store.",
-    unlockedCta: "Open Chrome Web Store",
-    unlockedZipBody: "You're signed in. Your ZIP download should have started. If it didn't, use the button below.",
-    unlockedZipCta: "Download the ZIP (for developers)",
     emailLabel: "Email address",
     emailPlaceholder: "you@example.com",
     sendCode: "Send verification code",
     sending: "Sending…",
     codeLabel: "6-digit verification code",
     codeSent: "We sent a 6-digit code to",
-    verifyDownload: "Verify & Download",
     verifyOnly: "Verify email",
     verifying: "Verifying…",
     changeEmail: "Change email",
@@ -473,6 +457,7 @@ const zh: Copy = {
     lede: "装好后在任意网页打字都会自动悬浮显示实时 Token 与预估费用，随时一键收起或开关；在 7 大 AI 网站更提供上下文进度条、多模型比价与一键精简。",
     download: "一键安装到 Chrome（免费）",
     try: "在线试算",
+    edgeNote: "Edge 用户也可以直接从 Chrome 应用商店安装。",
     points: ["全网页打字自动算 + 7 大 AI 网站增强", "100% 本地计算 · 装完免登录即用", "自动跳过密码 / 银行卡 / 验证码框"],
     stage: "插件示意",
     sample: "帮我把发布说明写短，并保留日期 2026-12-18。",
@@ -585,23 +570,14 @@ const zh: Copy = {
     source: "Frankfurter 参考汇率（仅供显示，不是实时行情，也不是账单币种）。",
   },
   auth: {
-    modalTitle: "用邮箱注册或登录后即可下载",
     modalTitleVerify: "验证你的邮箱",
     modalSub: "输入邮箱获取 6 位验证码，启用 Token Counter 并每月自动收到一次 Token 与费用节省报告。",
-    downloadGateSub: "用邮箱注册或登录免费账号，即可解锁 Chrome 应用商店下载。我们会向你的邮箱发送 6 位验证码。",
-    unlockedTitle: "下载已解锁 ✓",
-    unlockedBody: "你已登录，Chrome 应用商店应已在新标签页打开。如果没有打开，请点击下方按钮。",
-    unlockedBlockedBody: "你已登录，但浏览器拦截了新标签页。请点击下方按钮打开 Chrome 应用商店。",
-    unlockedCta: "打开 Chrome 应用商店",
-    unlockedZipBody: "你已登录，ZIP 下载应已开始。如果没有开始，请点击下方按钮。",
-    unlockedZipCta: "下载 ZIP 安装包（开发者用）",
     emailLabel: "邮箱地址",
     emailPlaceholder: "you@example.com",
     sendCode: "发送验证码",
     sending: "发送中…",
     codeLabel: "6 位验证码",
     codeSent: "验证码已发送至",
-    verifyDownload: "验证并下载",
     verifyOnly: "验证邮箱",
     verifying: "验证中…",
     changeEmail: "更换邮箱",
