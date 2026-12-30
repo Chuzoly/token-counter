@@ -284,8 +284,15 @@ export async function loadLastContext(): Promise<LastContextSnapshot | null> {
   }
 }
 
+let lastSavedContext: LastContextSnapshot | null = null;
+
 export async function saveLastContext(snapshot: LastContextSnapshot): Promise<void> {
   try {
+    const prev = lastSavedContext;
+    if (prev && prev.tokens === snapshot.tokens && prev.modelId === snapshot.modelId && prev.hostname === snapshot.hostname && snapshot.updatedAt - prev.updatedAt < 60_000) {
+      return;
+    }
+    lastSavedContext = snapshot;
     await chrome.storage.local.set({ [LAST_CONTEXT_KEY]: snapshot });
   } catch {
     // ignore storage errors on restricted contexts
@@ -307,14 +314,26 @@ export async function saveRatingState(state: RatingPromptState): Promise<RatingP
   return clean;
 }
 
+let ratingQueue: Promise<unknown> = Promise.resolve();
+
+function updateRatingState(
+  update: (current: RatingPromptState) => RatingPromptState,
+): Promise<RatingPromptState> {
+  const run = async () => saveRatingState(update(await loadRatingState()));
+  const next = ratingQueue.then(async () => {
+    if (typeof navigator !== "undefined" && navigator.locks) {
+      return await navigator.locks.request(RATING_STORAGE_KEY, run);
+    }
+    return await run();
+  });
+  ratingQueue = next.catch(() => undefined);
+  return next;
+}
+
 export async function bumpRatingUses(delta = 1): Promise<RatingPromptState> {
-  const current = await loadRatingState();
-  const next = recordMeaningfulUse(current, delta);
-  return saveRatingState(next);
+  return updateRatingState((current) => recordMeaningfulUse(current, delta));
 }
 
 export async function handleRatingAction(action: RatingPromptAction): Promise<RatingPromptState> {
-  const current = await loadRatingState();
-  const next = applyRatingAction(current, action);
-  return saveRatingState(next);
+  return updateRatingState((current) => applyRatingAction(current, action));
 }

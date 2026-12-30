@@ -368,4 +368,8 @@ textarea { width: 100%; min-height: 140px; resize: vertical; }
   border-color: #4f46e5;
 }
 .ai-trim-box .pro-ai { margin-top: 0; }
+
+.pill { max-width: min(720px, calc(100vw - 16px)); }
+.pill-context { display: inline-flex; flex-direction: column; gap: 2px; flex: none; font-size: 10px; line-height: 1.1; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pill-context-bar { display: block; height: 3px; width: 100%; border-radius: 999px; background: rgba(148, 163, 184, 0.24); overflow: hidden; }
 `;

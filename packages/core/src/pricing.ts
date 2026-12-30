@@ -191,8 +191,14 @@ let activeUpdatedAt: string = VERIFIED_ON;
 export function applyRemotePricing(raw: unknown): RemotePricingPayload | null {
   const valid = validateRemotePricing(raw);
   if (!valid) return null;
-  activeModels = valid.models;
-  activeById = new Map(valid.models.map((m) => [m.id, m]));
+  // Older remote catalogs may omit context windows that are bundled with this version.
+  activeModels = valid.models.map((m) => {
+    const bundled = BY_ID.get(m.id)?.contextWindow;
+    return typeof m.contextWindow === "number" && m.contextWindow > 0
+      ? m
+      : bundled ? { ...m, contextWindow: bundled } : m;
+  });
+  activeById = new Map(activeModels.map((m) => [m.id, m]));
   activeUpdatedAt = valid.updatedAt;
   return valid;
 }

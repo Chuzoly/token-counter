@@ -28,6 +28,17 @@ describe("remote pricing validation and fallback", () => {
     expect(resolveRate(cloned[0].id, 1000).inputPerMillion).toBe(99.5);
   });
 
+  it("keeps bundled context windows when an older remote catalog has null values", () => {
+    const cloned = structuredClone(MODELS);
+    const target = cloned.find((m) => m.id === "gpt-5.4")!;
+    target.contextWindow = null;
+    const updated = cloned.find((m) => m.id === "gpt-4o")!;
+    updated.contextWindow = 256_000;
+    applyRemotePricing({ version: "2026-12-20", updatedAt: "2026-12-20", models: cloned });
+    expect(listModels().find((m) => m.id === "gpt-5.4")?.contextWindow).toBe(1_050_000);
+    expect(listModels().find((m) => m.id === "gpt-4o")?.contextWindow).toBe(256_000);
+  });
+
   it("rejects malformed payloads and keeps bundled fallback intact", () => {
     expect(validateRemotePricing(null)).toBeNull();
     expect(validateRemotePricing({ models: [] })).toBeNull();

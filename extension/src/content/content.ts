@@ -1,5 +1,5 @@
 import {
-  CONTEXT_PILL_DOT_PERCENT,
+  formatContextCompact,
   DEFAULT_PREFERENCES,
   PROVIDER_LABELS,
   compareCosts,
@@ -478,13 +478,29 @@ function boot(siteId: SiteId) {
     if (model) {
       const totalCtxTokens = estimateConversationTokens(provider) + tokens;
       const ctx = evaluateModelContext(model.id, totalCtxTokens);
-      if (ctx.contextWindow && ctx.percent >= CONTEXT_PILL_DOT_PERCENT) {
-        const dot = document.createElement("span");
-        dot.className = `ctx-dot ${ctx.severity === "high" ? "high" : "warn"}`;
-        dot.title = `${copy.contextHighTip} · ${formatContextSummary(ctx, prefs.language)}`;
-        stats.append(dot);
+      const inputCtx = evaluateModelContext(model.id, tokens);
+      if (inputCtx.contextWindow) {
+        const meter = document.createElement("span");
+        meter.className = "pill-context";
+        meter.title = formatContextSummary(ctx, prefs.language);
+        const text = document.createElement("span");
+        text.textContent = formatContextCompact(inputCtx);
+        const bar = document.createElement("span");
+        bar.className = "pill-context-bar";
+        bar.setAttribute("role", "progressbar");
+        bar.setAttribute("aria-label", prefs.language === "zh" ? "上下文窗口用量" : "Context window usage");
+        bar.setAttribute("aria-valuemin", "0");
+        bar.setAttribute("aria-valuemax", "100");
+        bar.setAttribute("aria-valuenow", String(Math.round(inputCtx.barPercent)));
+        const fill = document.createElement("span");
+        fill.className = `context-fill ${inputCtx.severity}`;
+        fill.style.display = "block";
+        fill.style.width = `${inputCtx.barPercent}%`;
+        bar.append(fill);
+        meter.append(text, bar);
+        stats.append(meter);
       }
-      void saveLastContext({ tokens: totalCtxTokens, modelId: model.id, hostname: location.hostname.toLowerCase(), updatedAt: Date.now() });
+      void saveLastContext({ tokens, modelId: model.id, hostname: location.hostname.toLowerCase(), updatedAt: Date.now() });
     }
     const now = Date.now();
     if (tokens >= 3 && now - lastRatingBumpAt >= 15_000) {
@@ -787,7 +803,7 @@ function boot(siteId: SiteId) {
       const before = readComposerText(composer);
       const after = editor.value;
       const ok = writeComposerText(composer, after);
-    if (ok) void bumpRatingUses(1);
+      if (ok) void bumpRatingUses(1);
       if (ok) {
         const saved = measureTrimSavings(before, after, {
           provider: pricingProvider(),

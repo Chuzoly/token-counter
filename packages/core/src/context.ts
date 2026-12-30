@@ -1,6 +1,11 @@
 import type { Language } from "./money";
 import { getModel, type ModelSpec } from "./pricing";
 
+// Context windows: packages/core/src/pricing.json.
+// Official sources: https://developers.openai.com/api/docs/models,
+// https://platform.claude.com/docs/en/about-claude/models/overview,
+// https://aistudio.google.com/docs/models.
+
 export type ContextSeverity = "ok" | "warn" | "high";
 
 export interface ContextUsage {
