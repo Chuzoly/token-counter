@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#09090b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TC 后台">
+<title>Token Counter 后台</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+:root{color-scheme:dark;--bg:#09090b;--card:#111114;--card-2:#18181d;--ink:#fafafa;--ink-2:#d4d4d8;--muted:#8b8b95;--line:rgba(255,255,255,.08);--line-2:rgba(255,255,255,.16);--brand:#c0b2ff;--brand-bg:rgba(192,178,255,.16);--ok:#22c55e;--ok-bg:rgba(34,197,94,.16)}
+*,*:before,*:after{box-sizing:border-box}
+html,body{margin:0;padding:0;max-width:100%;overflow-x:hidden}
+body{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+[hidden]{display:none!important}
+.muted{color:var(--muted)}
+button{font:inherit}
+.center-screen{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:20px 16px}
+.auth-card{width:100%;max-width:380px;min-width:0;padding:24px 20px;background:var(--card);border:1px solid var(--line);border-radius:16px}
+.auth-card.plain{text-align:center}
+.brand-mark{font-size:13px;font-weight:600;color:var(--brand);margin-bottom:6px}
+.auth-title{margin:0 0 6px;font-size:22px;font-weight:700}
+.auth-desc{margin:0 0 18px;font-size:14px}
+.stack-sm{display:flex;flex-direction:column;gap:10px}
+.lbl{font-size:13px;color:var(--ink-2);font-weight:500}
+.inp{display:block;width:100%;min-width:0;min-height:48px;padding:10px 12px;border-radius:12px;border:1px solid var(--line-2);background:var(--bg);color:var(--ink);font-size:16px;outline:none}
+.inp:focus{border-color:var(--brand)}
+.code-inp{letter-spacing:.35em;text-align:center;font-size:22px;font-weight:600}
+.sent-hint{font-size:14px;color:var(--brand);margin:0 0 12px;overflow-wrap:anywhere}
+.msg{min-height:20px;margin:12px 0 0;font-size:14px;color:var(--ink-2)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid var(--line-2);background:var(--card-2);color:var(--ink);font-size:15px;font-weight:500;cursor:pointer;white-space:nowrap}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-primary{background:var(--brand);border-color:var(--brand);color:#09090b;font-weight:600}
+.btn-ghost{background:transparent;border-color:var(--line);color:var(--ink-2)}
+.btn-block{width:100%}
+.btn-sm{min-height:40px;padding:6px 12px;font-size:14px;border-radius:10px}
+.wrap{width:100%;max-width:960px;margin:0 auto;padding:0 16px calc(40px + env(safe-area-inset-bottom))}
+.topbar{position:sticky;top:0;z-index:20;margin:0 -16px 14px;padding:calc(8px + env(safe-area-inset-top)) 16px 10px;background:#09090beb;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.top-row{display:flex;align-items:center;gap:8px;min-width:0}
+.page-title{margin:0;font-size:17px;font-weight:700;white-space:nowrap;flex-shrink:0}
+.spacer{flex:1 1 auto;min-width:0}
+.online-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:var(--ok-bg);color:#86efac;font-size:13px;white-space:nowrap}
+.online-chip b{font-variant-numeric:tabular-nums}
+.live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);flex-shrink:0;margin-right:2px}
+.sub-ts{font-size:12px;margin-top:4px}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:10px;padding:4px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.tab{min-width:0;min-height:40px;border:0;border-radius:9px;background:transparent;color:var(--muted);font-size:15px;font-weight:500;cursor:pointer}
+.tab[aria-selected=true]{background:var(--brand-bg);color:var(--ink);font-weight:600}
+.panel{display:flex;flex-direction:column;gap:12px;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;min-width:0}
+.kpi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (min-width:760px){.kpi-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.kpi{padding:12px 14px}
+.kpi-lbl{font-size:13px;color:var(--muted)}
+.kpi-val{margin-top:2px;font-size:26px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums;letter-spacing:-.02em;overflow-wrap:anywhere}
+.kpi-sub{margin-top:4px;font-size:12px;color:var(--ink-2);overflow-wrap:anywhere}
+.sec{padding:14px 16px}
+.sec-title{margin:0 0 8px;font-size:15px;font-weight:600;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.sec-note{font-size:12px;font-weight:400;color:var(--muted)}
+.note{margin:6px 0 0;font-size:13px}
+.alert{padding:10px 12px;border-radius:10px;background:#f59e0b24;color:#fcd34d;font-size:13px;margin-bottom:8px;overflow-wrap:anywhere}
+.kv-list{display:flex;flex-direction:column}
+.kv{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);min-width:0}
+.kv:last-child{border-bottom:0}
+.kv-k{color:var(--ink-2);font-size:14px;flex-shrink:0}
+.kv-v{font-weight:600;font-variant-numeric:tabular-nums;text-align:right;min-width:0;overflow-wrap:anywhere}
+.list{display:flex;flex-direction:column}
+.item{padding:10px 0;border-bottom:1px solid var(--line);min-width:0}
+.item:first-child{padding-top:2px}
+.item:last-child{border-bottom:0;padding-bottom:2px}
+.item-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;min-width:0}
+.item-main{min-width:0;flex:1 1 auto;overflow-wrap:anywhere;word-break:break-word}
+.item-val{flex-shrink:0;font-weight:600;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.item-sub{margin-top:2px;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.item-title{font-weight:600;overflow-wrap:anywhere}
+.empty{padding:6px 0;color:var(--muted);font-size:14px}
+.badge{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;background:#ffffff12;color:var(--ink-2);vertical-align:middle}
+.badge.pro{background:var(--brand-bg);color:var(--brand)}
+.badge.ok{background:var(--ok-bg);color:#86efac}
+.cum-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.cum-value{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.cum-delta{font-size:13px;color:var(--brand);font-variant-numeric:tabular-nums}
+.cum-chart{width:100%;max-width:100%;overflow:hidden}
+.cum-chart svg{display:block;width:100%;height:auto}
+.cum-note{margin-top:6px;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.bars{display:flex;flex-direction:column;gap:6px}
+.bar-row{display:grid;grid-template-columns:46px minmax(0,1fr) 44px 64px;align-items:center;gap:8px;min-width:0;font-size:13px}
+.bar-day{color:var(--muted);font-variant-numeric:tabular-nums}
+.bar-track{height:10px;border-radius:999px;background:#ffffff0f;overflow:hidden;min-width:0}
+.bar-fill{height:100%;border-radius:999px;background:var(--brand);min-width:0}
+.bar-fill.alt{background:#60a5fa}
+.bar-n{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.bar-x{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px}
+.mini-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:6px}
+.mini{padding:10px;border-radius:10px;background:var(--card-2);min-width:0}
+.mini-lbl{font-size:12px;color:var(--muted)}
+.mini-val{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.mini-sub{font-size:11px;color:var(--ink-2)}
+a{color:var(--brand)}
+</style>
+</head>
+<body>
+<div id="view-loading" class="center-screen"><div class="auth-card plain"><div class="brand-mark">Token Counter 后台</div><p class="muted">正在加载…</p></div></div>
+
+<div id="view-login" class="center-screen" hidden>
+  <div class="auth-card">
+    <div class="brand-mark">Token Counter 后台</div>
+    <h1 class="auth-title">管理员登录</h1>
+    <p class="muted auth-desc">输入管理员邮箱，我们会发一个 6 位验证码到邮箱。</p>
+    <div id="login-step-1">
+      <form id="form-email" class="stack-sm">
+        <label for="login-email" class="lbl">管理员邮箱</label>
+        <input id="login-email" type="email" required autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="请输入邮箱" class="inp">
+        <button id="btn-send-code" type="submit" class="btn btn-primary btn-block">发送验证码</button>
+      </form>
+    </div>
+    <div id="login-step-2" hidden>
+      <p id="login-sent-to" class="sent-hint"></p>
+      <form id="form-code" class="stack-sm">
+        <label for="login-code" class="lbl">6 位验证码</label>
+        <input id="login-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" class="inp code-inp">
+        <button id="btn-verify-code" type="submit" class="btn btn-primary btn-block">登录</button>
+        <button id="btn-back-email" type="button" class="btn btn-ghost btn-block">换个邮箱 / 重新发送</button>
+      </form>
+    </div>
+    <p id="login-msg" class="msg" role="status" aria-live="polite"></p>
+  </div>
+</div>
+
+<div id="view-dashboard" class="wrap" hidden>
+  <header class="topbar">
+    <div class="top-row">
+      <h1 class="page-title">Token Counter 后台</h1>
+      <span class="online-chip"><span class="live-dot" aria-hidden="true"></span>在线 <b id="hdr-online">—</b></span>
+      <span class="spacer"></span>
+      <button id="btn-refresh" type="button" class="btn btn-sm">刷新</button>
+      <button id="btn-logout" type="button" class="btn btn-sm btn-ghost">退出</button>
+    </div>
+    <div id="adm-updated" class="muted sub-ts">加载中…</div>
+    <nav class="tabs" role="tablist" aria-label="后台分区">
+      <button type="button" role="tab" class="tab" data-tab="overview" aria-selected="true">概览</button>
+      <button type="button" role="tab" class="tab" data-tab="revenue" aria-selected="false">收入</button>
+      <button type="button" role="tab" class="tab" data-tab="traffic" aria-selected="false">流量</button>
+      <button type="button" role="tab" class="tab" data-tab="users" aria-selected="false">用户</button>
+    </nav>
+  </header>
+  <main>
+    <section id="panel-overview" class="panel" role="tabpanel">
+      <div class="kpi-grid">
+        <div class="card kpi"><div class="kpi-lbl">当前在线</div><div id="kpi-online" class="kpi-val">—</div><div class="kpi-sub">近 5 分钟</div></div>
+        <div class="card kpi"><div class="kpi-lbl">真实访客</div><div id="kpi-visitors" class="kpi-val">—</div><div id="kpi-visitors-sub" class="kpi-sub">累计 —</div></div>
+        <div class="card kpi"><div class="kpi-lbl">下载点击</div><div id="kpi-downloads" class="kpi-val">—</div><div id="kpi-downloads-sub" class="kpi-sub">累计 —</div></div>
+        <div class="card kpi"><div class="kpi-lbl">注册用户</div><div id="kpi-users" class="kpi-val">—</div><div id="kpi-users-sub" class="kpi-sub">Pro —</div></div>
+        <div class="card kpi"><div class="kpi-lbl">Pro 订阅</div><div id="kpi-pro" class="kpi-val">—</div><div id="kpi-pro-sub" class="kpi-sub">Stripe 活跃订阅</div></div>
+        <div class="card kpi"><div class="kpi-lbl">累计收入</div><div id="kpi-rev" class="kpi-val">—</div><div class="kpi-sub">Stripe · Token Counter Pro</div></div>
+        <div class="card kpi"><div class="kpi-lbl">AI 精简</div><div id="kpi-trims" class="kpi-val">—</div><div id="kpi-trims-sub" class="kpi-sub">本月 —</div></div>
+        <div class="card kpi"><div class="kpi-lbl">今日浏览</div><div id="kpi-today" class="kpi-val">—</div><div id="kpi-today-sub" class="kpi-sub">今日访客 —</div></div>
+      </div>
+      <section class="card sec">
+        <h2 class="sec-title">累计真实访客趋势</h2>
+        <div class="cum-head"><span id="ov-cum-value" class="cum-value">—</span><span id="ov-cum-delta" class="cum-delta"></span></div>
+        <div id="ov-cum-chart" class="cum-chart"></div>
+        <div class="cum-note">按首次访问日期累计 · 已扣除 12 月 18 日的测试数据</div>
+      </section>
+      <section class="card sec">
+        <h2 class="sec-title"><span class="live-dot" aria-hidden="true"></span>当前在线 <span id="ov-online-count" class="sec-note"></span></h2>
+        <div id="ov-online" class="list"></div>
+        <p class="muted note" id="ov-online-note">访客有滚动、点击等操作后才会计入。页面、来源、设备明细从 2027-01-01 开始记录。</p>
+      </section>
+      <section class="card sec">
+        <h2 class="sec-title">近 7 天每日新增访客</h2>
+        <div id="ov-daily" class="bars"></div>
+      </section>
+      <section class="card sec">
+        <h2 class="sec-title">热门页面 <span class="sec-note">近 7 天</span></h2>
+        <div id="ov-paths" class="list"></div>
+      </section>
+      <section class="card sec">
+        <h2 class="sec-title">商店与代码</h2>
+        <div class="kv-list">
+          <div class="kv"><span class="kv-k">Chrome 网上应用店</span><span class="kv-v"><a href="https://chromewebstore.google.com/detail/token-counter/blaehpebfhndgahfflholaefjkbhacbj" target="_blank" rel="noopener">打开商店页</a></span></div>
+          <div class="kv"><span class="kv-k">GitHub Stars</span><span id="ov-stars" class="kv-v">—</span></div>
+        </div>
+      </section>
+    </section>
+
+    <section id="panel-revenue" class="panel" role="tabpanel" hidden>
+      <section class="card sec">
+        <h2 class="sec-title">Stripe 收入 <span class="sec-note">只算 Token Counter Pro</span></h2>
+        <div id="rev-error" class="alert" hidden></div>
+        <div class="kv-list">
+          <div class="kv"><span class="kv-k">累计收款</span><span id="rev-total" class="kv-v">—</span></div>
+          <div class="kv"><span class="kv-k">近 30 天收款</span><span id="rev-30d" class="kv-v">—</span></div>
+          <div class="kv"><span class="kv-k">收款笔数</span><span id="rev-count" class="kv-v">—</span></div>
+          <div class="kv"><span class="kv-k">活跃 Pro 会员</span><span id="rev-pro" class="kv-v">—</span></div>
+          <div class="kv"><span class="kv-k">每月预计收入</span><span id="rev-mrr" class="kv-v">—</span></div>
+          <div class="kv"><span class="kv-k">定价</span><span class="kv-v">$2.99 / 月 · $19 / 年</span></div>
+        </div>
+        <p class="muted note" id="rev-note"></p>
+      </section>
+      <section class="card sec">
+        <h2 class="sec-title">最近收款</h2>
+        <div id="rev-charges" class="list"></div>
+      </section>
+    </section>
+
+    <section id="panel-traffic" class="panel" role="tabpanel" hidden>
+      <section class="card sec">
+        <h2 class="sec-title">近 14 天每日流量 <span class="sec-note">浏览 · 真实访客</span></h2>
+        <div id="tr-daily" class="bars"></div>
+        <p class="muted note">页面浏览、来源、设备、国家从 2027-01-01 开始记录；之前只有每日新增访客。只计有滚动/点击等操作的访问，已过滤爬虫。</p>
+      </section>
+      <section class="card sec">
+        <h2 class="sec-title">热门页面 <span class="sec-note">近 7 天</span></h2>
+        <div id="tr-paths" class="list"></div>
+      </section>
+      <section class="card sec">
+        <h2 class="sec-title">访问来源 <span class="sec-note">近 7 天</span></h2>
+        <div id="tr-sources" class="list"></div>
+      </section>
+      <section class="card sec">
+        <h2 class="sec-title">设备 <span class="sec-note">近 7 天</span></h2>
+        <div id="tr-devices" class="list"></div>
+      </section>
+      <section class="card sec">
+        <h2 class="sec-title">国家 / 地区 <span class="sec-note">近 7 天</span></h2>
+        <div id="tr-countries" class="list"></div>
+      </section>
+      <section class="card sec">
+        <h2 class="sec-title">下载点击 <span class="sec-note">按按钮 · 从 2027-01-01 起</span></h2>
+        <div class="kv-list"><div class="kv"><span class="kv-k">累计下载点击（真实）</span><span id="tr-dl-total" class="kv-v">—</span></div></div>
+        <div id="tr-buttons" class="list"></div>
+      </section>
+    </section>
+
+    <section id="panel-users" class="panel" role="tabpanel" hidden>
+      <section class="card sec">
+        <h2 class="sec-title">用户概览</h2>
+        <div class="mini-grid">
+          <div class="mini"><div class="mini-lbl">真实注册</div><div id="us-real" class="mini-val">—</div></div>
+          <div class="mini"><div class="mini-lbl">注册总计</div><div id="us-total" class="mini-val">—</div></div>
+          <div class="mini"><div class="mini-lbl">Pro</div><div id="us-pro" class="mini-val">—</div></div>
+        </div>
+      </section>
+      <section class="card sec">
+        <h2 class="sec-title">注册用户邮箱 <span id="us-email-count" class="sec-note"></span></h2>
+        <div id="us-emails" class="list"></div>
+      </section>
+      <section class="card sec">
+        <h2 class="sec-title">用户反馈 <span id="us-fb-count" class="sec-note"></span></h2>
+        <div id="us-feedback" class="list"></div>
+      </section>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  var KEY = "tc_admin_session";
+  var API = "/api/admin";
+  var $ = function (id) { return document.getElementById(id); };
+  var state = { token: null, email: "", data: null, tab: "overview", timer: null };
+
+  function show(view) {
+    ["view-loading", "view-login", "view-dashboard"].forEach(function (v) { $(v).hidden = v !== view; });
+  }
+  function getToken() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
+  function setToken(t) { try { if (t) localStorage.setItem(KEY, t); else localStorage.removeItem(KEY); } catch (e) {} state.token = t; }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function num(n) { return (Number(n) || 0).toLocaleString("en-US"); }
+  function money(cents, cur) { var v = (Number(cents) || 0) / 100; return (cur && cur !== "USD" ? cur + " " : "$") + v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function fmtTime(ms) {
+    if (!ms) return "—";
+    try { return new Date(ms).toLocaleString("zh-CN", { timeZone: "Asia/Kuala_Lumpur", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }); } catch (e) { return new Date(ms).toISOString(); }
+  }
+  function fmtDay(ms) {
+    try { return new Date(ms).toLocaleDateString("zh-CN", { timeZone: "Asia/Kuala_Lumpur", year: "numeric", month: "2-digit", day: "2-digit" }); } catch (e) { return ""; }
+  }
+  function shortDay(d) { return d ? d.slice(5).replace("-", "/") : ""; }
+
+  var COUNTRY = { MY: "马来西亚", SG: "新加坡", CN: "中国", HK: "中国香港", TW: "中国台湾", US: "美国", JP: "日本", KR: "韩国", IN: "印度", ID: "印度尼西亚", TH: "泰国", VN: "越南", PH: "菲律宾", GB: "英国", DE: "德国", FR: "法国", AU: "澳大利亚", CA: "加拿大", BR: "巴西", NL: "荷兰", RU: "俄罗斯" };
+  function countryName(c) { if (!c) return "未知"; return (COUNTRY[c] ? COUNTRY[c] + " · " : "") + c; }
+
+  function api(path, opts) {
+    opts = opts || {};
+    var headers = { Accept: "application/json" };
+    if (opts.body) headers["Content-Type"] = "application/json";
+    if (state.token) headers.Authorization = "Bearer " + state.token;
+    return fetch(API + path, { method: opts.method || "GET", headers: headers, body: opts.body ? JSON.stringify(opts.body) : undefined, cache: "no-store" })
+      .then(function (res) { return res.json().catch(function () { return {}; }).then(function (data) { return { status: res.status, data: data }; }); });
+  }
+
+  var ERR = { invalid_email: "邮箱格式不对", forbidden: "这个邮箱不是管理员，无法登录后台。", rate_limited: "请求太频繁，请稍后再试。", email_send_failed: "验证码邮件发送失败，请稍后再试。", code_expired: "验证码已过期，请重新发送。", invalid_code: "验证码不正确。", too_many_attempts: "错误次数太多，请重新发送验证码。" };
+
+  // ---- login ----
+  var pendingEmail = "";
+  $("form-email").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var email = $("login-email").value.trim().toLowerCase();
+    if (!email) return;
+    $("btn-send-code").disabled = true;
+    $("login-msg").textContent = "正在发送…";
+    api("/request-code", { method: "POST", body: { email: email } }).then(function (r) {
+      $("btn-send-code").disabled = false;
+      if (r.status === 200 && r.data.ok) {
+        pendingEmail = email;
+        $("login-step-1").hidden = true;
+        $("login-step-2").hidden = false;
+        $("login-sent-to").textContent = "验证码已发送到 " + email + "，10 分钟内有效。";
+        $("login-msg").textContent = "";
+        $("login-code").focus();
+      } else {
+        $("login-msg").textContent = ERR[r.data.error] || "发送失败，请稍后再试。";
+      }
+    }).catch(function () { $("btn-send-code").disabled = false; $("login-msg").textContent = "网络错误，请稍后再试。"; });
+  });
+  $("btn-back-email").addEventListener("click", function () {
+    $("login-step-2").hidden = true;
+    $("login-step-1").hidden = false;
+    $("login-msg").textContent = "";
+  });
+  $("form-code").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var code = $("login-code").value.trim();
+    $("btn-verify-code").disabled = true;
+    $("login-msg").textContent = "正在验证…";
+    api("/verify-code", { method: "POST", body: { email: pendingEmail, code: code } }).then(function (r) {
+      $("btn-verify-code").disabled = false;
+      if (r.status === 200 && r.data.ok && r.data.token) {
+        setToken(r.data.token);
+        $("login-msg").textContent = "";
+        loadAll();
+      } else {
+        $("login-msg").textContent = ERR[r.data.error] || "登录失败，请稍后再试。";
+      }
+    }).catch(function () { $("btn-verify-code").disabled = false; $("login-msg").textContent = "网络错误，请稍后再试。"; });
+  });
+
+  function logout() {
+    api("/logout", { method: "POST" }).catch(function () {});
+    setToken(null);
+    stopTimer();
+    show("view-login");
+  }
+  $("btn-logout").addEventListener("click", logout);
+  $("btn-refresh").addEventListener("click", function () { loadAll(); });
+
+  // ---- tabs ----
+  var tabs = Array.prototype.slice.call(document.querySelectorAll(".tab"));
+  tabs.forEach(function (t) {
+    t.addEventListener("click", function () {
+      state.tab = t.getAttribute("data-tab");
+      tabs.forEach(function (x) { x.setAttribute("aria-selected", x === t ? "true" : "false"); });
+      ["overview", "revenue", "traffic", "users"].forEach(function (n) { $("panel-" + n).hidden = n !== state.tab; });
+      window.scrollTo(0, 0);
+    });
+  });
+
+  function loadAll() {
+    if (!state.token) { show("view-login"); return Promise.resolve(); }
+    return api("/data").then(function (r) {
+      if (r.status === 401 || r.status === 403) { setToken(null); stopTimer(); show("view-login"); return; }
+      if (r.status !== 200 || !r.data.ok) { $("adm-updated").textContent = "加载失败，请点刷新重试"; show("view-dashboard"); return; }
+      state.data = r.data;
+      render(r.data);
+      show("view-dashboard");
+      startTimer();
+    }).catch(function () { $("adm-updated").textContent = "网络错误，请点刷新重试"; if (state.data) show("view-dashboard"); else show("view-login"); });
+  }
+
+  function refreshOnline() {
+    if (!state.token || document.visibilityState !== "visible") return;
+    api("/online").then(function (r) {
+      if (r.status === 401) { setToken(null); stopTimer(); show("view-login"); return; }
+      if (r.status === 200 && r.data.ok && state.data) { state.data.online = r.data.online; renderOnline(r.data.online); }
+    }).catch(function () {});
+  }
+  function startTimer() { stopTimer(); state.timer = setInterval(refreshOnline, 30000); }
+  function stopTimer() { if (state.timer) { clearInterval(state.timer); state.timer = null; } }
+
+  function listHtml(items, renderItem, emptyText) {
+    if (!items || !items.length) return '<div class="empty">' + esc(emptyText || "暂无数据") + "</div>";
+    return items.map(renderItem).join("");
+  }
+
+  function renderOnline(online) {
+    var n = online ? online.count : 0;
+    $("hdr-online").textContent = num(n);
+    $("kpi-online").textContent = num(n);
+    $("ov-online-count").textContent = n ? n + " 人 · 每 30 秒自动刷新" : "每 30 秒自动刷新";
+    $("ov-online").innerHTML = listHtml(online && online.visitors, function (v) {
+      var ago = v.minutesAgo <= 0 ? "刚刚" : v.minutesAgo + " 分钟前";
+      return '<div class="item"><div class="item-row"><div class="item-main item-title">访客 ' + esc(v.id) + '</div><div class="item-val">' + esc(countryName(v.country)) + '</div></div>' +
+        '<div class="item-sub">正在看 ' + esc(v.path) + ' · ' + esc(ago) + '</div>' +
+        '<div class="item-sub">来源：' + esc(v.source) + ' · 设备：' + esc(v.device) + '</div></div>';
+    }, "暂无在线访客");
+  }
+
+  function barsHtml(rows, getA, getB, labelB) {
+    var max = 1;
+    rows.forEach(function (r) { max = Math.max(max, getA(r) || 0); });
+    return rows.map(function (r) {
+      var a = getA(r) || 0;
+      var pct = Math.round((a / max) * 100);
+      return '<div class="bar-row"><span class="bar-day">' + esc(shortDay(r.day)) + '</span><span class="bar-track"><span class="bar-fill" style="display:block;width:' + pct + '%"></span></span><span class="bar-n">' + num(a) + '</span><span class="bar-x">' + (getB ? num(getB(r) || 0) + (labelB || "") : "") + "</span></div>";
+    }).join("");
+  }
+
+  function lineChart(points) {
+    if (!points || !points.length) return "";
+    var W = 640, H = 200, pl = 34, pr = 10, pt = 12, pb = 26;
+    var max = 1;
+    points.forEach(function (p) { max = Math.max(max, p.cumulative); });
+    var step = points.length > 1 ? (W - pl - pr) / (points.length - 1) : 0;
+    var x = function (i) { return pl + i * step; };
+    var y = function (v) { return pt + (H - pt - pb) * (1 - v / max); };
+    var d = points.map(function (p, i) { return (i ? "L" : "M") + x(i).toFixed(1) + " " + y(p.cumulative).toFixed(1); }).join(" ");
+    var area = d + " L" + x(points.length - 1).toFixed(1) + " " + (H - pb) + " L" + x(0).toFixed(1) + " " + (H - pb) + " Z";
+    var ticks = [0, Math.round(max / 2), max];
+    var grid = ticks.map(function (t) { return '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(t).toFixed(1) + '" y2="' + y(t).toFixed(1) + '" stroke="rgba(255,255,255,.08)"/><text x="' + (pl - 6) + '" y="' + (y(t) + 4).toFixed(1) + '" text-anchor="end" font-size="11" fill="#8b8b95">' + t + "</text>"; }).join("");
+    var labels = "";
+    var every = Math.max(1, Math.ceil(points.length / 6));
+    points.forEach(function (p, i) {
+      if (i % every === 0 || i === points.length - 1) labels += '<text x="' + x(i).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="11" fill="#8b8b95">' + esc(shortDay(p.day)) + "</text>";
+    });
+    var last = points[points.length - 1];
+    return '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="累计真实访客趋势"><defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#c0b2ff" stop-opacity=".35"/><stop offset="1" stop-color="#c0b2ff" stop-opacity="0"/></linearGradient></defs>' + grid +
+      '<path d="' + area + '" fill="url(#g)"/><path d="' + d + '" fill="none" stroke="#c0b2ff" stroke-width="2.5" stroke-linejoin="round"/>' +
+      '<circle cx="' + x(points.length - 1).toFixed(1) + '" cy="' + y(last.cumulative).toFixed(1) + '" r="4" fill="#c0b2ff"/>' + labels + "</svg>";
+  }
+
+  function render(d) {
+    var o = d.overview, k = o.kpi, t = d.traffic, r = d.revenue, u = d.users;
+    $("adm-updated").textContent = "更新于 " + fmtTime(Date.parse(o.generatedAt)) + "（马来西亚时间）";
+
+    $("kpi-visitors").textContent = num(k.visitorsReal);
+    $("kpi-visitors-sub").textContent = "总计 " + num(k.visitorsTotal) + " · 含测试 " + o.baseline.visitors;
+    $("kpi-downloads").textContent = num(k.downloadsReal);
+    $("kpi-downloads-sub").textContent = "总计 " + num(k.downloadsTotal) + " · 含测试 " + o.baseline.downloads;
+    $("kpi-users").textContent = num(k.usersReal);
+    $("kpi-users-sub").textContent = "总计 " + num(k.usersTotal) + " · Pro " + num(k.proUsers);
+    $("kpi-pro").textContent = num(r.activeSubs);
+    $("kpi-rev").textContent = money(r.totalCents, r.currency);
+    $("kpi-trims").textContent = num(k.aiTrimsReal);
+    $("kpi-trims-sub").textContent = "本月 " + num(k.aiTrimsMonth) + " · 总计 " + num(k.aiTrimsTotal);
+    $("kpi-today").textContent = num(t.today.views);
+    $("kpi-today-sub").textContent = "今日访客 " + num(t.today.visitors) + " · 新增 " + num(t.today.newVisitors);
+
+    var cum = o.cumulative || [];
+    var last = cum[cum.length - 1];
+    var prev = cum.length > 1 ? cum[cum.length - 2] : null;
+    $("ov-cum-value").textContent = num(last ? last.cumulative : 0);
+    $("ov-cum-delta").textContent = last ? "今天 +" + num(last.newVisitors) + (prev ? " · 昨天 +" + num(prev.newVisitors) : "") : "";
+    $("ov-cum-chart").innerHTML = lineChart(cum);
+
+    renderOnline(d.online);
+
+    var last7 = (t.daily || []).slice(-7);
+    $("ov-daily").innerHTML = barsHtml(last7, function (x) { return x.newVisitors; }, function (x) { return x.views; }, " 浏览");
+    var pageItem = function (p, i) {
+      return '<div class="item"><div class="item-row"><div class="item-main"><span class="item-title">' + (i + 1) + ". " + esc(p.path) + '</span></div><div class="item-val">' + num(p.views) + ' 次</div></div><div class="item-sub">' + num(p.visitors) + " 位访客</div></div>";
+    };
+    $("ov-paths").innerHTML = listHtml(t.pages, pageItem, "暂无页面记录（明细从 2027-01-01 开始）");
+    $("tr-paths").innerHTML = $("ov-paths").innerHTML;
+
+    if (d.github) $("ov-stars").innerHTML = '<a href="' + esc(d.github.url) + '" target="_blank" rel="noopener">' + num(d.github.stars) + " ★</a>";
+    else $("ov-stars").textContent = "暂无法读取";
+
+    // revenue
+    $("rev-total").textContent = money(r.totalCents, r.currency);
+    $("rev-30d").textContent = money(r.last30dCents, r.currency);
+    $("rev-count").textContent = num(r.payments);
+    $("rev-pro").textContent = num(r.activeSubs) + "（月付 " + num(r.monthlySubs) + " · 年付 " + num(r.yearlySubs) + "）";
+    $("rev-mrr").textContent = money(r.mrrCents, "USD");
+    var errs = Object.keys(r.errors || {});
+    $("rev-error").hidden = !(errs.length && !r.source);
+    if (!$("rev-error").hidden) $("rev-error").textContent = "Stripe 暂时读取失败：" + errs.map(function (e) { return r.errors[e]; }).join("；");
+    var srcName = { charges: "收款记录", payment_intents: "付款记录", checkout_sessions: "已付款结账记录" }[r.source] || "";
+    $("rev-note").textContent = (r.configured ? "" : "Stripe 密钥未配置。") + (srcName ? "数据来源：Stripe " + srcName + "。" : "") + "只统计 Token Counter Pro 的付款，Chuzoly 的收款不计入。" + (r.balance ? " Stripe 账户余额与 Chuzoly 共用，这里不显示。" : "");
+    $("rev-charges").innerHTML = listHtml(r.recent, function (p) {
+      return '<div class="item"><div class="item-row"><div class="item-main">' + esc(p.email || "未留邮箱") + '</div><div class="item-val">' + money(p.amountCents, p.currency) + '</div></div><div class="item-sub">' + esc(fmtTime(p.created)) + "</div></div>";
+    }, "暂无收款记录");
+
+    // traffic
+    $("tr-daily").innerHTML = barsHtml(t.daily || [], function (x) { return x.views; }, function (x) { return x.newVisitors; }, " 新访客");
+    $("tr-sources").innerHTML = listHtml(t.sources, function (s) {
+      return '<div class="item"><div class="item-row"><div class="item-main">' + esc(s.source) + '</div><div class="item-val">' + num(s.visitors) + ' 人</div></div><div class="item-sub">' + num(s.views) + " 次浏览</div></div>";
+    }, "暂无来源记录");
+    $("tr-devices").innerHTML = listHtml(t.devices, function (s) {
+      return '<div class="item"><div class="item-row"><div class="item-main">' + esc(s.device) + '</div><div class="item-val">' + num(s.visitors) + " 人</div></div></div>";
+    }, "暂无设备记录");
+    $("tr-countries").innerHTML = listHtml(t.countries, function (s) {
+      return '<div class="item"><div class="item-row"><div class="item-main">' + esc(countryName(s.country === "未知" ? null : s.country)) + '</div><div class="item-val">' + num(s.visitors) + " 人</div></div></div>";
+    }, "暂无国家记录");
+    $("tr-dl-total").textContent = num(t.downloadClicksReal) + "（总计 " + num(t.downloadClicksTotal) + "）";
+    $("tr-buttons").innerHTML = listHtml(t.downloadButtons, function (s) {
+      return '<div class="item"><div class="item-row"><div class="item-main">' + esc(s.button) + '</div><div class="item-val">' + num(s.clicks) + " 次</div></div></div>";
+    }, "还没有按按钮记录的下载点击");
+
+    // users
+    $("us-real").textContent = num(u.real);
+    $("us-total").textContent = num(u.total);
+    $("us-pro").textContent = num(u.pro);
+    $("us-email-count").textContent = u.users.length ? "共 " + u.users.length + " 个" : "";
+    $("us-emails").innerHTML = listHtml(u.users, function (x) {
+      var plan = x.plan === "pro" ? '<span class="badge pro">Pro' + (x.proStatus ? " · " + esc(x.proStatus) : "") + "</span>" : '<span class="badge">免费</span>';
+      var owner = x.isOwner ? ' <span class="badge ok">你自己（测试）</span>' : "";
+      var ver = x.verified ? "" : ' <span class="badge">未验证</span>';
+      return '<div class="item"><div class="item-row"><div class="item-main item-title">' + esc(x.email) + '</div><div class="item-val">' + plan + '</div></div><div class="item-sub">注册于 ' + esc(fmtDay(x.createdAt)) + " · 本月 AI 精简 " + num(x.trimsThisMonth) + " 次" + owner + ver + "</div></div>";
+    }, "暂无注册用户");
+    $("us-fb-count").textContent = u.feedback.length ? "共 " + u.feedback.length + " 条" : "";
+    var CAT = { bug: "问题", feature: "建议", pricing: "价格", other: "其他" };
+    $("us-feedback").innerHTML = listHtml(u.feedback, function (f) {
+      return '<div class="item"><div class="item-row"><div class="item-main item-title">' + esc(f.email) + '</div><div class="item-val"><span class="badge">' + esc(CAT[f.category] || f.category) + '</span></div></div><div class="item-sub">' + esc(fmtTime(f.createdAt)) + " · " + esc(f.source === "extension" ? "插件" : "网站") + '</div><div style="margin-top:4px;overflow-wrap:anywhere">' + esc(f.message) + "</div></div>";
+    }, "暂无反馈");
+  }
+
+  state.token = getToken();
+  if (state.token) loadAll(); else show("view-login");
+})();
+</script>
+</body>
+</html>

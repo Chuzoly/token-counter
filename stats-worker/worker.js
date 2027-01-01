@@ -4,6 +4,7 @@
 // Cron Trigger: 0 1 1 * * (1st of every month at 01:00 UTC / 09:00 UTC+8)
 
 import pricingCatalog from "../packages/core/src/pricing.json";
+import { routeAdmin } from "./admin.js";
 
 const SITE_URL = "https://tokencounter.chuzoly.com";
 const AI_TRIM_MODELS = [
@@ -1292,6 +1293,11 @@ export default {
     }
 
     try {
+      if (path === "/api/track" || path.startsWith("/api/admin/")) {
+        const adminRes = await routeAdmin(request, env, path, json);
+        if (adminRes) return adminRes;
+      }
+
       if (path === "/api/stats" && (request.method === "GET" || request.method === "HEAD")) {
         return json(request, await readStats(db));
       }
